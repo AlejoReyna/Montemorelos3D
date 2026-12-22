@@ -1,0 +1,58 @@
+[
+ {
+  "nombre": "Plaza Zaragoza",
+  "corto": "Plaza Zaragoza",
+  "lng": -99.829408,
+  "lat": 25.188579,
+  "confianza": 0.94,
+  "fuente": "Overture Places (Overture, meta)"
+ },
+ {
+  "nombre": "Presidencia Municipal de Montemorelos",
+  "corto": "Presidencia Municipal",
+  "lng": -99.826926,
+  "lat": 25.189249,
+  "confianza": 0.93,
+  "fuente": "Overture Places (Overture, meta)"
+ },
+ {
+  "nombre": "Parroquia San Mateo del Pilon",
+  "corto": "Parroquia San Mateo",
+  "lng": -99.824105,
+  "lat": 25.187936,
+  "confianza": 0.97,
+  "fuente": "Overture Places (Overture, meta)"
+ },
+ {
+  "nombre": "Museo Del Cristo Gigante",
+  "corto": "Cristo Gigante",
+  "lng": -99.838174,
+  "lat": 25.194679,
+  "confianza": 0.84,
+  "fuente": "Overture Places (Overture, meta)"
+ },
+ {
+  "nombre": "Museo Valle del Pilón",
+  "corto": "Museo Valle del Pilón",
+  "lng": -99.818256,
+  "lat": 25.193076,
+  "confianza": 0.92,
+  "fuente": "Overture Places (Overture, meta)"
+ },
+ {
+  "nombre": "Mirador Monumento a Morelos",
+  "corto": "Monumento a Morelos",
+  "lng": -99.813359,
+  "lat": 25.188642,
+  "confianza": 0.83,
+  "fuente": "Overture Places (Overture, meta)"
+ },
+ {
+  "nombre": "Ecoparque el Pilón",
+  "corto": "Ecoparque el Pilón",
+  "lng": -99.822671,
+  "lat": 25.195196,
+  "confianza": 0.85,
+  "fuente": "Overture Places (Overture, meta)"
+ }
+]

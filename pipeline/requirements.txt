@@ -1,0 +1,7 @@
+overturemaps==2.2.0
+shapely
+numpy
+rasterio
+mercantile
+pillow
+pmtiles

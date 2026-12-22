@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Mapa 3D abierto de Montemorelos, Nuevo León, con datos de Overture Maps, OpenStreetMap y Copernicus." />
+    <meta name="theme-color" content="#1f3b2d" />
+    <title>Montemorelos 3D</title>
+  </head>
+  <body>
+    <div id="map" aria-label="Mapa 3D de Montemorelos"></div>
+    <header class="card title">
+      <h1>Montemorelos <span>3D</span></h1>
+      <p>Nuevo León, México</p>
+    </header>
+    <aside class="card panel" id="panel">
+      <button class="panel-toggle" id="panel-toggle" aria-expanded="false" aria-controls="panel-body">Capas y leyenda</button>
+      <div class="panel-body" id="panel-body">
+        <fieldset>
+          <legend>Capas</legend>
+          <label><input type="checkbox" data-layer="edificios" checked /> Edificios</label>
+          <label><input type="checkbox" data-layer="calles" checked /> Calles</label>
+          <label><input type="checkbox" data-layer="relieve" checked /> Relieve</label>
+          <label><input type="checkbox" data-layer="lugares" checked /> Lugares</label>
+        </fieldset>
+        <div class="legend">
+          <div><i class="sw sw-est"></i> Altura supuesta: 1 piso (3 m)</div>
+          <div><i class="sw sw-med"></i> Altura publicada en la fuente</div>
+          <div><i class="sw sw-park"></i> Parques y espacios públicos</div>
+          <div><i class="sw sw-water"></i> Ríos y cuerpos de agua</div>
+        </div>
+        <p class="note">Casi ningún edificio trae altura en los datos abiertos. Por eso el volumen es aproximado.</p>
+        <div class="views">
+          <button data-view="centro">Centro</button>
+          <button data-view="pueblo">Todo el pueblo</button>
+          <button data-view="planta">Vista de planta</button>
+        </div>
+      </div>
+    </aside>
+    <button class="card credits-btn" id="credits-btn" aria-controls="credits">Créditos</button>
+    <dialog id="credits" class="credits">
+      <h2>Créditos y fuentes</h2>
+      <ul>
+        <li><strong>Edificios:</strong> Overture Maps Foundation, release 2026-12-16.0 (huellas de Microsoft ML Buildings, Google Open Buildings y OpenStreetMap). ODbL 1.0.</li>
+        <li><strong>Calles, parques y agua:</strong> © colaboradores de OpenStreetMap, obtenidos a través de Overture Maps 2026-12-16.0. ODbL 1.0.</li>
+        <li><strong>Relieve:</strong> Copernicus DEM GLO-30. © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, provisto bajo COPERNICUS por la Unión Europea y la ESA. Es un modelo de superficie: incluye vegetación y construcciones.</li>
+        <li><strong>Lugares:</strong> Overture Maps Places 2026-12-16.0. CDLA Permissive 2.0.</li>
+        <li><strong>Visor:</strong> MapLibre GL JS y PMTiles.</li>
+      </ul>
+      <p>Las alturas de casi todos los edificios son una suposición de un piso. No son mediciones.</p>
+      <form method="dialog"><button>Cerrar</button></form>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

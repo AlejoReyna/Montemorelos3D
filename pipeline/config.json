@@ -1,0 +1,17 @@
+{
+  "id": "montemorelos",
+  "bbox": [
+    -99.9,
+    25.12,
+    -99.78,
+    25.25
+  ],
+  "center": [
+    -99.84,
+    25.185
+  ],
+  "layer": "buildings",
+  "tiles": "montemorelos.pmtiles",
+  "download": "overturemaps download --bbox=-99.90,25.12,-99.78,25.25 -f geojson --type=building -o buildings.geojson",
+  "build": "tippecanoe -o montemorelos.pmtiles -l buildings -Z12 -z16 --drop-densest-as-needed --extend-zooms-if-still-dropping buildings.geojson"
+}

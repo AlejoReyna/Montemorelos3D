@@ -1,0 +1,18 @@
+{
+  "altura_supuesta_1_piso": 33984,
+  "fuente_microsoft": 24439,
+  "fuente_google": 9436,
+  "fuente_osm": 112,
+  "altura_por_pisos": 1,
+  "altura_medida": 2,
+  "calles_road": 5270,
+  "calles_rail": 2,
+  "uso_medical": 7,
+  "uso_park": 25,
+  "uso_recreation": 10,
+  "uso_cemetery": 2,
+  "uso_education": 7,
+  "uso_managed": 3,
+  "uso_religious": 1,
+  "uso_protected": 1
+}
