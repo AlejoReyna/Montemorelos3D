@@ -44,5 +44,5 @@ ls -la ../web/public/data
 # 5. Escena Three.js (terreno, edificios, calles, árboles). Si tienes el GeoTIFF de earth_engine_alturas.js,
 #    pásalo como cuarto argumento para usar alturas de Google Open Buildings 2.5D.
 cp ../work/raw/land_cover.geojson ../work/raw/ov_land_cover.geojson 2>/dev/null || python3 fetch_overture.py land_cover "$RELEASE" "$BBOX" ../work/raw/ov_land_cover.geojson
-python3 make_scene.py ../work/raw "$DEM" ../web/public/escena ${ALTURAS_TIF:-}
+python3 make_scene.py ../work/raw "$DEM" ../web/public/escena "${ALTURAS_TIF:-datos/alturas_open_buildings_2023.tif}"
 cp ../web/public/data/lugares.json ../web/public/escena/lugares.json 2>/dev/null || python3 pick_places.py ../work/raw/ov_place.geojson ../web/public/escena/lugares.json

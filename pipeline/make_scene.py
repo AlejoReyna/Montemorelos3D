@@ -78,7 +78,8 @@ if ALTURAS:
     from pyproj import Transformer
     from shapely.ops import transform as shp_transform
     ob = rasterio.open(ALTURAS)
-    alt_band, pres_band = ob.read(1), ob.read(2)
+    alt_band = ob.read(1)
+    pres_band = ob.read(2) if ob.count > 1 else np.where(alt_band > 0, 100, 0)  # una banda: ya viene enmascarada por presencia
     to_utm = Transformer.from_crs("EPSG:4326", ob.crs, always_xy=True).transform
     def altura_ob(g):
         gu = shapely.transform(g, lambda c: np.column_stack(to_utm(c[:, 0], c[:, 1])))

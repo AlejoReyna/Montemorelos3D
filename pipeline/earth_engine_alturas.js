@@ -15,7 +15,7 @@ var mosaic = col.filter(ee.Filter.eq('system:time_start', latest)).mosaic();
 
 // Banda 1: altura en decímetros (entero). Banda 2: confianza de edificio x 100.
 var out = mosaic.select('building_height').multiply(10).round().toInt16().rename('altura_dm')
-  .addBands(mosaic.select('building_presence').multiply(100).round().toUint8().rename('presencia'))
+  .addBands(mosaic.select('building_presence').multiply(100).round().toInt16().rename('presencia'))
   .clip(bbox);
 
 Map.centerObject(bbox, 14);

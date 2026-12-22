@@ -20,7 +20,9 @@
  },
  "edificios": {
   "n": 33970,
-  "vertices": 152726
+  "vertices": 152726,
+  "con_altura_ob": 29345,
+  "sin_altura_ob": 4622
  },
  "lineas": 5301,
  "arboles": {
