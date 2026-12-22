@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 
-// base relativa: el visor funciona en GitHub Pages (https://usuario.github.io/montemorelos-3d/) o en cualquier subcarpeta.
+// base relativa: el visor funciona en GitHub Pages (https://usuario.github.io/Montemorelos3D/) o en cualquier subcarpeta.
 export default defineConfig({
   base: './',
   worker: { format: 'es' },

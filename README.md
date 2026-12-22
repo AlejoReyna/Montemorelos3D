@@ -18,7 +18,7 @@ Fuentes, versiones, conteos y limitaciones: [docs/FUENTES.md](docs/FUENTES.md). 
 ## Estructura
 
 ```
-montemorelos-3d/
+Montemorelos3D/
 ├── web/                      Visor Vite + TypeScript + MapLibre GL JS + PMTiles
 │   ├── index.html
 │   ├── src/main.ts           Estilo, capas, controles y ventanas emergentes
@@ -61,9 +61,9 @@ El script descarga Overture Maps directo de su bucket público en S3, genera las
 
 ## Publicar en GitHub Pages
 
-1. Sube el repositorio a GitHub como `montemorelos-3d`.
+1. El repositorio vive en https://github.com/AlejoReyna/Montemorelos3D.
 2. En Settings > Pages, elige "GitHub Actions" como fuente.
-3. Cada push a `main` ejecuta `.github/workflows/pages.yml` y publica `web/dist` en `https://<usuario>.github.io/montemorelos-3d/`.
+3. Cada push a `main` ejecuta `.github/workflows/pages.yml` y publica `web/dist` en https://alejoreyna.github.io/Montemorelos3D/.
 
 GitHub Pages admite solicitudes por rango, que es lo que necesita PMTiles.
 
