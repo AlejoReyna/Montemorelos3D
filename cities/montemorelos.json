@@ -4,13 +4,13 @@
   "state": "Nuevo León",
   "kind": "viewer",
   "center": [-99.8294, 25.1886],
-  "summary": "Recorre Montemorelos en 3D con huellas de Overture Maps, calles de OpenStreetMap y relieve Copernicus. Casi todas las alturas son un piso supuesto de 3 m.",
-  "stats": {"edificios": "33,987", "km de vialidades": "659", "relieve": "356 a 562 m"},
-  "engine": "MapLibre",
+  "summary": "Recorre Montemorelos en 3D con alturas de Google Open Buildings 2.5D, calles con nombre, 1,723 negocios de Overture, hora del sol, recorridos y modo calle.",
+  "stats": {"edificios": "33,970", "con altura satelital": "29,345", "negocios y lugares": "1,723"},
+  "engine": "Three.js",
   "live_url": "https://alejoreyna.github.io/Montemorelos3D/",
   "repo_url": "https://github.com/AlejoReyna/Montemorelos3D",
   "author": {"name": "Alexis Reyna", "handle": "@AlejoReyna", "github": "https://github.com/AlejoReyna"},
-  "data_sources": ["Overture Maps", "OSM", "Copernicus GLO-30"],
-  "license": "Código MIT. Datos ODbL 1.0 (OSM y Overture), CDLA Permissive 2.0 (Overture Places) y licencia Copernicus.",
+  "data_sources": ["Overture Maps", "OSM", "Google Open Buildings 2.5D", "Copernicus GLO-30"],
+  "license": "Código MIT. Datos ODbL 1.0 (OSM y Overture), CDLA Permissive 2.0 (Overture Places), CC BY 4.0 (Google Open Buildings 2.5D) y licencia Copernicus.",
   "status": "beta"
 }
