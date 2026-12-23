@@ -439,6 +439,53 @@ async function main() {
     for (; u < MAXL; u++) pool[u].style.display = 'none'
   }
 
+  // Ciudad viva: negocios y lugares de Overture Places como puntos de color por grupo
+  type CV = { fuente: string; confianza_minima: number; grupos: { clave: string; nombre: string; color: string }[]; lugares: [string, number, string, number, number, number, string][] }
+  const cv: CV = await (await fetch(url('ciudad_viva.json'))).json()
+  const punto = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64
+    const g = c.getContext('2d')!
+    g.beginPath(); g.arc(32, 32, 27, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill()
+    g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,1)'; g.stroke()
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t
+  })()
+  const borde = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64
+    const g = c.getContext('2d')!
+    g.beginPath(); g.arc(32, 32, 30, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill()
+    return new THREE.CanvasTexture(c)
+  })()
+  const vivaGroup = new THREE.Group(); scene.add(vivaGroup)
+  const vivaCapas: THREE.Points[] = []
+  const vivaIdx: number[][] = cv.grupos.map(() => [])
+  cv.lugares.forEach((l, i) => vivaIdx[l[1]].push(i))
+  const tam = isPhone ? 11 : 9
+  cv.grupos.forEach((g, gi) => {
+    const pos = new Float32Array(vivaIdx[gi].length * 3)
+    vivaIdx[gi].forEach((i, k) => { const [x, z] = toXZ(cv.lugares[i][3], cv.lugares[i][4]); pos.set([x, heightAt(x, z) + 9, z], k * 3) })
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    // aro blanco debajo y punto de color encima, del mismo tamaño en pantalla a cualquier distancia
+    const aro = new THREE.Points(geo, new THREE.PointsMaterial({ size: tam + 4, sizeAttenuation: false, map: borde, alphaTest: 0.5, color: 0xffffff, fog: false }))
+    const pt = new THREE.Points(geo, new THREE.PointsMaterial({ size: tam, sizeAttenuation: false, map: punto, alphaTest: 0.5, color: new THREE.Color(g.color), fog: false }))
+    pt.renderOrder = 2; aro.renderOrder = 1
+    pt.userData.grupo = gi; pt.add(aro); vivaGroup.add(pt); vivaCapas.push(pt)
+  })
+  // filtros por grupo en el panel
+  const cvBox = document.getElementById('cv-grupos')!
+  cv.grupos.forEach((g, gi) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip on'; b.setAttribute('aria-pressed', 'true')
+    const dot = document.createElement('i'); dot.style.background = g.color
+    const n = document.createElement('span'); n.textContent = g.nombre
+    const c = document.createElement('small'); c.textContent = String(vivaIdx[gi].length)
+    b.append(dot, n, c)
+    b.addEventListener('click', () => {
+      const on = !vivaCapas[gi].visible; vivaCapas[gi].visible = on
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on))
+    })
+    cvBox.append(b)
+  })
+  document.getElementById('cv-total')!.textContent = cv.lugares.length.toLocaleString('es-MX')
+
   // ---------- Interacción ----------
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2()
   const FUENTES = ['Microsoft ML Buildings', 'Google Open Buildings', 'OpenStreetMap']
@@ -448,6 +495,28 @@ async function main() {
     if (Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6 || performance.now() - downAt.t > 500) return
     ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1)
     ray.setFromCamera(ndc, camera)
+    if (vivaGroup.visible) {
+      // los puntos se tocan con un margen en pantalla de unos 14 px
+      ray.params.Points = { threshold: 1 }
+      let mejor: { i: number; d: number } | null = null
+      for (const pt of vivaCapas) {
+        if (!pt.visible) continue
+        const pos = pt.geometry.getAttribute('position') as THREE.BufferAttribute
+        for (let k = 0; k < pos.count; k++) {
+          tmp.fromBufferAttribute(pos, k).project(camera)
+          if (tmp.z > 1) continue
+          const sx = (tmp.x + 1) / 2 * window.innerWidth, sy = (1 - tmp.y) / 2 * window.innerHeight
+          const d = Math.hypot(sx - e.clientX, sy - e.clientY)
+          if (d < (isPhone ? 18 : 12) && (!mejor || d < mejor.d)) mejor = { i: vivaIdx[pt.userData.grupo][k], d }
+        }
+      }
+      if (mejor) {
+        const l = cv.lugares[mejor.i], lineas = [l[2]]
+        if (l[6]) lineas.push(l[6])
+        lineas.push(`Overture Places, confianza ${Math.round(l[5] * 100)} %`)
+        return showInfo(l[0], lineas, e.clientX, e.clientY)
+      }
+    }
     const hit = ray.intersectObjects([wallMesh, roofMesh, monumentos], true)[0]
     if (calle && (!hit || hit.distance > 120)) { hideInfo(); return caminarA(e) }
     if (!hit || hit.faceIndex == null) return hideInfo()
@@ -462,7 +531,7 @@ async function main() {
 
   // Capas
   const groups: Record<string, THREE.Object3D[]> = {
-    edificios: [wallMesh, roofMesh, tinacoMesh], calles: [roadMesh, walkMesh, lineMesh], arboles: [treeGroup], monumentos: [monumentos],
+    edificios: [wallMesh, roofMesh, tinacoMesh], viva: [vivaGroup], calles: [roadMesh, walkMesh, lineMesh], arboles: [treeGroup], monumentos: [monumentos],
   }
   document.querySelectorAll<HTMLInputElement>('input[data-layer]').forEach(input => {
     input.addEventListener('change', () => {
@@ -545,6 +614,7 @@ async function main() {
   const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   type Hallazgo = { nombre: string; tipo: string; x: number; z: number }
   const indice: Hallazgo[] = lugares.map(l => { const [x, z] = toXZ(l.lng, l.lat); return { nombre: l.nombre, tipo: 'Lugar', x, z } })
+  for (const l of cv.lugares) { const [x, z] = toXZ(l[3], l[4]); if (!indice.some(h => h.nombre === l[0])) indice.push({ nombre: l[0], tipo: l[2], x, z }) }
   {
     const porNombre = new Map<string, { x: number; z: number }[]>()
     for (const a of labelAnchors) (porNombre.get(a.name) ?? porNombre.set(a.name, []).get(a.name)!).push(a)
@@ -558,7 +628,7 @@ async function main() {
   let marcaPos: THREE.Vector3 | null = null
   const irA = (h: Hallazgo) => {
     salirCalle(); pararRecorrido()
-    const v = viewOf(h.x, h.z, h.tipo === 'Calle' ? 330 : 240)
+    const v = viewOf(h.x, h.z, h.tipo === 'Calle' ? 330 : h.tipo === 'Lugar' ? 240 : 170)
     flyTo(v.t, v.c)
     marcaPos = new THREE.Vector3(h.x, heightAt(h.x, h.z) + 2, h.z)
   }
@@ -583,7 +653,11 @@ async function main() {
     if (q.length < 2) { elegidos = []; pintar(); return }
     const palabras = q.split(/\s+/)
     elegidos = indice.filter(h => { const n = norm(h.nombre); return palabras.every(w => n.includes(w)) })
-      .sort((a, b) => (a.tipo === b.tipo ? a.nombre.length - b.nombre.length : a.tipo === 'Lugar' ? -1 : 1)).slice(0, 7)
+      .sort((a, b) => {
+        const pa = a.tipo === 'Lugar' ? 0 : a.tipo === 'Calle' ? 2 : 1, pb = b.tipo === 'Lugar' ? 0 : b.tipo === 'Calle' ? 2 : 1
+        const sa = norm(a.nombre).startsWith(palabras[0]) ? 0 : 1, sb = norm(b.nombre).startsWith(palabras[0]) ? 0 : 1
+        return sa - sb || pa - pb || a.nombre.length - b.nombre.length
+      }).slice(0, 8)
     activo = 0; pintar()
   })
   buscar.addEventListener('keydown', e => {

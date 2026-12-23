@@ -6,7 +6,7 @@
     <meta name="description" content="Montemorelos, Nuevo León, en 3D con datos abiertos de Overture Maps, OpenStreetMap y Copernicus." />
     <meta name="theme-color" content="#1f3b2d" />
     <title>Montemorelos 3D</title>
-    <meta name="claude:search" content="Mapa 3D interactivo de Montemorelos, Nuevo León, hecho con Three.js. Se puede girar y acercar la ciudad, ver edificios con alturas reales, calles con nombres, árboles y la plaza con su kiosco. Una barra mueve la hora del sol del amanecer a la noche, cuando se prenden las ventanas." />
+    <meta name="claude:search" content="Mapa 3D interactivo de Montemorelos, Nuevo León, hecho con Three.js. Se puede girar y acercar la ciudad, buscar calles y negocios, hacer recorridos y caminar en modo calle, con edificios con alturas reales, árboles y la plaza con su kiosco. Una barra mueve la hora del sol del amanecer a la noche, cuando se prenden las ventanas." />
   </head>
   <body>
     <canvas id="scene" aria-label="Montemorelos en 3D"></canvas>
@@ -53,7 +53,10 @@
           <label><input type="checkbox" data-layer="lugares" checked /> Lugares</label>
           <label><input type="checkbox" data-layer="sombras" checked /> Sombras</label>
           <label><input type="checkbox" data-layer="nombres" checked /> Nombres</label>
+          <label><input type="checkbox" data-layer="viva" checked /> Ciudad viva</label>
         </fieldset>
+        <p class="sub">Ciudad viva · <span id="cv-total"></span> lugares</p>
+        <div class="chips" id="cv-grupos"></div>
         <p class="note">Alturas de Google Open Buildings 2.5D (2023) para 29,345 edificios. Los demás se dibujan a 3 m. El kiosco y la parroquia son modelos aproximados.</p>
         <div class="views">
           <button data-view="centro">Centro</button>
@@ -83,7 +86,7 @@
         <li><strong>Cobertura del suelo y árboles:</strong> Overture Maps land_cover 2026-12-16.0 (derivado de ESA WorldCover). Los árboles se distribuyen dentro de las zonas de bosque y huertas; su posición individual es ilustrativa. Los árboles de banqueta, los tinacos y los colores de fachada son detalles ilustrativos, no datos.</li>
         <li><strong>Nombres de calles:</strong> OpenStreetMap vía Overture Maps.</li>
         <li><strong>Relieve:</strong> Copernicus DEM GLO-30. © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, provisto bajo COPERNICUS por la Unión Europea y la ESA.</li>
-        <li><strong>Lugares:</strong> Overture Maps Places 2026-12-16.0. CDLA Permissive 2.0.</li>
+        <li><strong>Lugares y Ciudad viva:</strong> Overture Maps Places 2026-12-16.0, CDLA Permissive 2.0. Ciudad viva muestra los lugares con nombre y confianza de 0.5 o más, agrupados por su categoría en Overture. Puede haber negocios cerrados o faltantes.</li>
         <li><strong>Visor:</strong> Three.js.</li>
       </ul>
       <p>Las alturas son estimaciones de satélite, no mediciones. 4,622 edificios sin dato se dibujan a 3 m. El kiosco y la parroquia son modelos aproximados sin medidas publicadas.</p>

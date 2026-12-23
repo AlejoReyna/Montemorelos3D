@@ -47,6 +47,12 @@ body.noche .street { color: #f1e4cc; text-shadow: 0 0 3px #0b1424, 0 0 4px #0b14
 .aviso { position: fixed; z-index: 4; top: 70px; left: 50%; transform: translateX(-50%); background: var(--green); color: #fff; padding: 8px 14px; border-radius: 999px; font-size: 13px; }
 body.en-calle #labels { display: none; }
 @media (prefers-reduced-motion: reduce) { .marca { animation: none; } }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #d6dbd1; background: #fff; border-radius: 999px; padding: 4px 9px;
+  font: inherit; font-size: 12px; color: var(--ink); cursor: pointer; min-height: 30px; opacity: 0.45; }
+.chip.on { opacity: 1; }
+.chip i { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px rgba(0,0,0,0.12); }
+.chip small { color: var(--muted); font-size: 11px; }
 .hint { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
 .card { position: absolute; z-index: 2; background: var(--card); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   border-radius: 14px; box-shadow: 0 4px 18px rgba(20, 40, 30, 0.16); }
@@ -60,7 +66,7 @@ body.en-calle #labels { display: none; }
 .panel-toggle::after { content: '+'; float: right; font-weight: 400; }
 .panel.open .panel-toggle::after { content: '−'; }
 .panel-body { display: none; padding: 0 14px 12px; }
-.panel.open .panel-body { display: block; }
+.panel.open .panel-body { display: block; max-height: calc(100vh - 210px); overflow-y: auto; }
 fieldset { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; }
 legend { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 4px; }
 label { display: flex; align-items: center; gap: 6px; min-height: 28px; cursor: pointer; }
@@ -93,6 +99,7 @@ input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--green); }
   .title h1 { font-size: 17px; }
   .panel { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); left: 10px; right: 10px; width: auto; }
   .panel { background: rgba(255, 255, 255, 0.98); }
+  .panel.open .panel-body { max-height: 58vh; }
   .panel.open .panel-body { max-height: 46vh; overflow-y: auto; }
   .credits-btn { bottom: auto; top: max(12px, env(safe-area-inset-top)); left: auto; right: 12px; }
   .hora { bottom: auto; top: max(84px, calc(env(safe-area-inset-top) + 72px)); left: 10px; right: 10px; }
