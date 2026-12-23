@@ -131,8 +131,14 @@ async function main() {
   const rP: number[] = [], rC: number[] = [], rI: number[] = []
   const wallOwner = new Uint32Array(meta.edificios.vertices * 2), roofOwner: number[] = []
   const bases = new Float32Array(n), centers = new Float32Array(n * 2)
-  const WALL = [[0.93, 0.89, 0.82], [0.96, 0.94, 0.9], [0.9, 0.8, 0.66], [0.93, 0.84, 0.72], [0.84, 0.86, 0.84], [0.96, 0.87, 0.7], [0.88, 0.74, 0.64], [0.8, 0.84, 0.8]]
-  const ROOF = [[0.62, 0.6, 0.57], [0.7, 0.68, 0.64], [0.55, 0.5, 0.46], [0.66, 0.44, 0.34], [0.76, 0.75, 0.72], [0.5, 0.52, 0.54]]
+  // Paletas por tipo de construcción (estilo, no dato): casas de colores, edificios claros, naves grises
+  const CASA = [[0.95, 0.9, 0.82], [0.97, 0.95, 0.9], [0.93, 0.78, 0.56], [0.96, 0.84, 0.62], [0.86, 0.6, 0.46], [0.78, 0.86, 0.82], [0.8, 0.82, 0.9],
+    [0.94, 0.72, 0.68], [0.88, 0.86, 0.66], [0.98, 0.93, 0.76], [0.74, 0.5, 0.4], [0.9, 0.9, 0.88]]
+  const EDIF = [[0.93, 0.92, 0.9], [0.86, 0.86, 0.85], [0.9, 0.86, 0.78], [0.8, 0.82, 0.84]]
+  const NAVE = [[0.78, 0.79, 0.8], [0.86, 0.86, 0.84], [0.72, 0.74, 0.76]]
+  const ROOF = [[0.62, 0.6, 0.57], [0.7, 0.68, 0.64], [0.55, 0.5, 0.46], [0.66, 0.44, 0.34], [0.76, 0.75, 0.72], [0.5, 0.52, 0.54], [0.82, 0.8, 0.76]]
+  const tinacos: number[] = []
+  const bboxes = new Float32Array(n * 4)
   let v = 0, wi = 0, wt = 0, c = 0
   for (let b = 0; b < n; b++) {
     const cnt = counts[b], ring: THREE.Vector2[] = []
@@ -148,7 +154,21 @@ async function main() {
     const base = ground - 0.6, top = ground + alt[b] / 10
     bases[b] = ground
     const hash = (b * 2654435761) >>> 0
-    const wc = WALL[hash % WALL.length], rc = ROOF[(hash >>> 8) % ROOF.length]
+    let area = 0, minx = Infinity, minz = Infinity, maxx = -Infinity, maxz = -Infinity
+    for (let k = 0; k < cnt; k++) {
+      const a = ring[k], d = ring[(k + 1) % cnt]; area += a.x * d.y - d.x * a.y
+      minx = Math.min(minx, a.x); maxx = Math.max(maxx, a.x); minz = Math.min(minz, a.y); maxz = Math.max(maxz, a.y)
+    }
+    area = Math.abs(area) / 2
+    bboxes.set([minx, minz, maxx, maxz], b * 4)
+    const hm = alt[b] / 10
+    const pal = hm >= 7.5 ? EDIF : area > 700 ? NAVE : CASA
+    const wc = pal[hash % pal.length], rc = ROOF[(hash >>> 8) % ROOF.length]
+    // tinaco en casas: cerca de una esquina del techo (detalle ilustrativo)
+    if (pal === CASA && area > 35 && area < 450 && (hash >>> 16) % 100 < 62) {
+      const corner = ring[(hash >>> 4) % cnt]
+      tinacos.push(cx + (corner.x - cx) * 0.55, ground + hm, cz + (corner.y - cz) * 0.55)
+    }
     let per = 0
     for (let k = 0; k < cnt; k++) {
       const a = ring[k], d = ring[(k + 1) % cnt]
@@ -200,6 +220,10 @@ async function main() {
   const WID = [0, 13, 10, 7.5, 5, 4, 2.2, 3.2, 34, 5]
   const COL = [[0, 0, 0], [0.95, 0.78, 0.48], [0.97, 0.9, 0.7], [0.93, 0.92, 0.9], [0.9, 0.89, 0.86], [0.8, 0.72, 0.58], [0.88, 0.84, 0.76], [0.36, 0.34, 0.32], [0.42, 0.62, 0.78], [0.48, 0.66, 0.8]]
   const roadP: number[] = [], roadC: number[] = [], roadI: number[] = [], roadE: number[] = []
+  const walkP: number[] = [], walkI: number[] = [], lineP: number[] = [], lineC: number[] = [], lineI: number[] = []
+  const streetTreeSpots: number[] = []
+  const labelAnchors: { name: string; x: number; z: number; dx: number; dz: number }[] = []
+  const nombres: string[] = await (await fetch(url('nombres_lineas.json'))).json()
   const waterP: number[] = [], waterI: number[] = []
   let q = 0
   for (let l = 0; l < nl; l++) {
@@ -216,6 +240,9 @@ async function main() {
     }
     dense.push(pts[pts.length - 1])
     const P = isWater ? waterP : roadP, I = isWater ? waterI : roadI
+    const conBanqueta = k >= 1 && k <= 4, conLinea = k === 1 || k === 2
+    const lineColor = k === 1 ? [0.96, 0.8, 0.25] : [0.97, 0.97, 0.95]
+    let run = 0, lastAnchor = -1e9
     const lift = isWater ? 0.5 : 0.8 + (9 - k) * 0.02
     for (let s = 0; s < dense.length; s++) {
       const [x, z] = dense[s]
@@ -226,6 +253,32 @@ async function main() {
       P.push(x - dz * w, y, z + dx * w, x + dz * w, y, z - dx * w)
       if (!isWater) { roadC.push(...COL[k], ...COL[k]); const e = k <= 2 ? 0.8 : k <= 4 ? 0.12 : 0; roadE.push(e, e) }
       if (s > 0) I.push(base - 2, base, base - 1, base - 1, base, base + 1)
+      if (conBanqueta) {
+        const wb = w + 2.4, yb = y - 0.08, bb = walkP.length / 3
+        walkP.push(x - dz * wb, yb, z + dx * wb, x + dz * wb, yb, z - dx * wb)
+        if (s > 0) walkI.push(bb - 2, bb, bb - 1, bb - 1, bb, bb + 1)
+      }
+      if (s > 0) {
+        const [ax, az] = dense[s - 1], seg = Math.hypot(x - ax, z - az)
+        // línea discontinua al centro: 6 m pintados cada 12 m
+        if (conLinea && seg > 1) {
+          const t1 = Math.min(1, 6 / seg), ex = ax + (x - ax) * t1, ez = az + (z - az) * t1, hw = 0.16
+          const y0 = heightAt(ax, az) + lift + 0.04, y1 = heightAt(ex, ez) + lift + 0.04, lb = lineP.length / 3
+          lineP.push(ax - dz * hw, y0, az + dx * hw, ax + dz * hw, y0, az - dx * hw, ex - dz * hw, y1, ez + dx * hw, ex + dz * hw, y1, ez - dx * hw)
+          lineC.push(...lineColor, ...lineColor, ...lineColor, ...lineColor)
+          lineI.push(lb, lb + 2, lb + 1, lb + 1, lb + 2, lb + 3)
+        }
+        run += seg
+        // árboles de banqueta (ilustrativos) en calles del centro
+        if ((k === 2 || k === 3) && Math.hypot(x, z) < 1500 && Math.floor(run / 15) !== Math.floor((run - seg) / 15)) {
+          for (const side of [-1, 1]) {
+            const r = Math.sin(x * 12.9898 + z * 78.233 + side) * 43758.5453
+            if (r - Math.floor(r) < 0.42) streetTreeSpots.push(x + side * dz * (w + 1.6), z - side * dx * (w + 1.6))
+          }
+        }
+        // anclas para nombres de calles cada 320 m
+        if (k <= 4 && nombres[l] && run - lastAnchor > 320 && run > 60) { labelAnchors.push({ name: nombres[l], x, z, dx, dz }); lastAnchor = run }
+      }
     }
   }
   const roadG = new THREE.BufferGeometry()
@@ -244,6 +297,18 @@ async function main() {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.62, 0.28) * vGlow * uNight * 0.55;')
   }
   const roadMesh = new THREE.Mesh(roadG, roadMat); roadMesh.receiveShadow = true; scene.add(roadMesh)
+  const upNormals = (len: number) => new THREE.Float32BufferAttribute(new Float32Array(len).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)
+  const walkG = new THREE.BufferGeometry(); walkG.setAttribute('position', new THREE.Float32BufferAttribute(walkP, 3)); walkG.setIndex(walkI); walkG.setAttribute('normal', upNormals(walkP.length))
+  const walkMesh = new THREE.Mesh(walkG, new THREE.MeshStandardMaterial({ color: 0xd9d4c8, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }))
+  walkMesh.receiveShadow = true; scene.add(walkMesh)
+  const lineG = new THREE.BufferGeometry(); lineG.setAttribute('position', new THREE.Float32BufferAttribute(lineP, 3)); lineG.setAttribute('color', new THREE.Float32BufferAttribute(lineC, 3)); lineG.setIndex(lineI); lineG.setAttribute('normal', upNormals(lineP.length))
+  const lineMesh = new THREE.Mesh(lineG, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }))
+  lineMesh.receiveShadow = true; scene.add(lineMesh)
+  // Tinacos sobre techos de casas
+  const tinacoGeo = mergeGeometries([tint(new THREE.CylinderGeometry(0.55, 0.55, 1.25, 10).translate(0, 0.62, 0), 0x1c1e20), tint(new THREE.CylinderGeometry(0.42, 0.55, 0.22, 10).translate(0, 1.35, 0), 0x2a2c2e)])!
+  const tinacoMesh = new THREE.InstancedMesh(tinacoGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }), tinacos.length / 3)
+  for (let t = 0; t < tinacos.length / 3; t++) tinacoMesh.setMatrixAt(t, new THREE.Matrix4().makeTranslation(tinacos[t * 3], tinacos[t * 3 + 1], tinacos[t * 3 + 2]))
+  tinacoMesh.castShadow = !lowPower; scene.add(tinacoMesh)
   const waterG = new THREE.BufferGeometry()
   waterG.setAttribute('position', new THREE.Float32BufferAttribute(waterP, 3)); waterG.setIndex(waterI)
   waterG.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(waterP.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3))
@@ -271,6 +336,37 @@ async function main() {
       const x = axy[(from + t) * 2] / 4, z = axy[(from + t) * 2 + 1] / 4, s = smin + rand() * (smax - smin)
       ps.set(x, heightAt(x, z) - 0.2, z); qn.setFromAxisAngle(up, rand() * Math.PI * 2); sc.set(s, s * (0.9 + rand() * 0.25), s)
       im.setMatrixAt(t, m4.compose(ps, qn, sc))
+    }
+    im.castShadow = !lowPower; im.receiveShadow = true
+    treeGroup.add(im)
+  }
+
+  // Árboles de banqueta, evitando huellas de edificios (rejilla de 25 m)
+  {
+    const CELL = 25, grid = new Map<number, number[]>()
+    const key = (i: number, j: number) => i * 100003 + j
+    for (let b = 0; b < n; b++) {
+      const [x0, z0, x1, z1] = [bboxes[b * 4], bboxes[b * 4 + 1], bboxes[b * 4 + 2], bboxes[b * 4 + 3]]
+      if (Math.hypot(centers[b * 2], centers[b * 2 + 1]) > 1700) continue
+      for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) {
+        const kk = key(i, j); (grid.get(kk) ?? grid.set(kk, []).get(kk)!).push(b)
+      }
+    }
+    const libres: number[] = []
+    for (let t = 0; t < streetTreeSpots.length; t += 2) {
+      const x = streetTreeSpots[t], z = streetTreeSpots[t + 1]
+      const hit = (grid.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) ?? []).some(b => x > bboxes[b * 4] - 0.8 && x < bboxes[b * 4 + 2] + 0.8 && z > bboxes[b * 4 + 1] - 0.8 && z < bboxes[b * 4 + 3] + 0.8)
+      if (!hit) libres.push(x, z)
+    }
+    const streetGeo = mkTree(new THREE.IcosahedronGeometry(2.2, 1).scale(1, 0.95, 1).translate(0, 4.2, 0), 3.0, 0xffffff)
+    const im = new THREE.InstancedMesh(streetGeo, treeMat, libres.length / 2)
+    const TONOS = [0x5d7f3e, 0x4f7034, 0x6d8a45, 0x7a8f3f, 0x8e6fb5, 0x5a7a3a]
+    const col = new THREE.Color()
+    for (let t = 0; t < libres.length / 2; t++) {
+      const x = libres[t * 2], z = libres[t * 2 + 1], s = 0.8 + rand() * 0.45
+      ps.set(x, heightAt(x, z) + 0.6, z); qn.setFromAxisAngle(up, rand() * Math.PI * 2); sc.set(s, s * (0.9 + rand() * 0.2), s)
+      im.setMatrixAt(t, m4.compose(ps, qn, sc))
+      im.setColorAt(t, col.set(TONOS[(t * 7) % TONOS.length]))
     }
     im.castShadow = !lowPower; im.receiveShadow = true
     treeGroup.add(im)
@@ -306,6 +402,42 @@ async function main() {
     return { el, menor, pos: new THREE.Vector3(x, heightAt(x, z) + 14, z) }
   })
 
+  // Nombres de calles: etiquetas HTML que siguen la dirección de la calle, solo las cercanas y sin encimarse
+  const streetLayer = document.getElementById('streets')!
+  const MAXL = isPhone ? 12 : 26
+  const pool = Array.from({ length: MAXL }, () => { const d = document.createElement('div'); d.className = 'street'; streetLayer.append(d); return d })
+  const pa = new THREE.Vector3(), pb = new THREE.Vector3()
+  for (const a of labelAnchors) (a as any).y = heightAt(a.x, a.z) + 1.5
+  let frame = 0
+  const updateStreetLabels = () => {
+    const W = window.innerWidth, Hh = window.innerHeight, cam = camera.position
+    const maxD = Math.min(1400, camera.position.distanceTo(controls.target) * 2.2)
+    const cand: { a: typeof labelAnchors[number]; d: number }[] = []
+    for (const a of labelAnchors) { const d = Math.hypot(a.x - cam.x, a.z - cam.z); if (d < maxD) cand.push({ a, d }) }
+    cand.sort((p, q) => p.d - q.d)
+    const boxes: number[][] = [], used = new Set<string>()
+    let u = 0
+    for (const { a } of cand) {
+      if (u >= MAXL) break
+      pa.set(a.x, (a as any).y, a.z).project(camera)
+      if (pa.z > 1 || Math.abs(pa.x) > 0.95 || Math.abs(pa.y) > 0.95) continue
+      pb.set(a.x + a.dx * 12, (a as any).y, a.z + a.dz * 12).project(camera)
+      const sx = (pa.x + 1) / 2 * W, sy = (1 - pa.y) / 2 * Hh, ex = (pb.x + 1) / 2 * W, ey = (1 - pb.y) / 2 * Hh
+      let ang = Math.atan2(ey - sy, ex - sx) * 180 / Math.PI
+      if (ang > 90) ang -= 180; if (ang < -90) ang += 180
+      const half = a.name.length * 3.3 + 8
+      const box = [sx - half, sy - 10, sx + half, sy + 10]
+      if (boxes.some(o => !(box[2] < o[0] || box[0] > o[2] || box[3] < o[1] || box[1] > o[3]))) continue
+      if (used.has(a.name) && cand.length > MAXL) continue
+      boxes.push(box); used.add(a.name)
+      const el = pool[u++]
+      if (el.textContent !== a.name) el.textContent = a.name
+      el.style.display = ''
+      el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -50%) rotate(${ang}deg)`
+    }
+    for (; u < MAXL; u++) pool[u].style.display = 'none'
+  }
+
   // ---------- Interacción ----------
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2()
   const FUENTES = ['Microsoft ML Buildings', 'Google Open Buildings', 'OpenStreetMap']
@@ -328,38 +460,58 @@ async function main() {
 
   // Capas
   const groups: Record<string, THREE.Object3D[]> = {
-    edificios: [wallMesh, roofMesh], calles: [roadMesh], arboles: [treeGroup], monumentos: [monumentos],
+    edificios: [wallMesh, roofMesh, tinacoMesh], calles: [roadMesh, walkMesh, lineMesh], arboles: [treeGroup], monumentos: [monumentos],
   }
   document.querySelectorAll<HTMLInputElement>('input[data-layer]').forEach(input => {
     input.addEventListener('change', () => {
       const key = input.dataset.layer!
       if (key === 'lugares') { labelLayer.style.display = input.checked ? '' : 'none'; return }
+      if (key === 'nombres') { streetLayer.style.display = input.checked ? '' : 'none'; return }
       if (key === 'sombras') { sun.castShadow = input.checked; return }
       for (const o of groups[key]) o.visible = input.checked
     })
   })
   if (lowPower) { const s = document.querySelector<HTMLInputElement>('input[data-layer=sombras]'); if (s) { s.checked = false; sun.castShadow = false } }
 
-  // Día y noche
-  let night = false
-  const nightBtn = document.getElementById('night-btn')!
-  const setNight = (on: boolean) => {
-    night = on
-    document.body.classList.toggle('noche', on)
-    nightBtn.textContent = on ? 'Ver de día' : 'Ver de noche'
-    sky.visible = !on
-    scene.background = on ? new THREE.Color(0x0b1424) : null
-    ;(scene.fog as THREE.Fog).color.set(on ? 0x0b1424 : 0xd6e2ea)
-    hemi.intensity = on ? 0.22 : 1.0
-    hemi.color.set(on ? 0x6f86b8 : 0xdfeaf6)
-    sun.intensity = on ? 0.35 : 3.4
-    sun.color.set(on ? 0x9fb4ff : 0xffeccc)
-    wallMat.emissive.set(on ? 0xffd9a0 : 0x000000)
-    wallMat.emissiveIntensity = on ? 1.4 : 0
-    nightRoads.value = on ? 1 : 0
-    renderer.toneMappingExposure = on ? 1.1 : 0.9
+  // Hora del sol: posición solar real para Montemorelos el día de hoy
+  const slider = document.getElementById('hora') as HTMLInputElement
+  const horaTxt = document.getElementById('hora-txt')!
+  const C = (h: number) => new THREE.Color(h)
+  const DAY = { hemiSky: C(0xdfeaf6), hemiGround: C(0x8c7c5c), fog: C(0xd6e2ea), sunCol: C(0xffeccc) }
+  const DUSK = { sunCol: C(0xffa25a), fog: C(0xe7c6a6) }
+  const NIGHT = { hemiSky: C(0x6f86b8), fog: C(0x0b1424), sunCol: C(0x9fb4ff) }
+  const setHora = (min: number) => {
+    const hh = Math.floor(min / 60), mm = Math.round(min % 60)
+    horaTxt.textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
+    const now = new Date()
+    const utc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0) + (min + 360) * 60000 // UTC-6
+    const { alt, az } = sunPosition(new Date(utc), meta.origen[1], meta.origen[0])
+    const altD = alt * 180 / Math.PI
+    const dir = new THREE.Vector3(Math.sin(az) * Math.cos(alt), Math.sin(alt), -Math.cos(az) * Math.cos(alt))
+    // de noche la luz direccional hace de luna, fija y tenue
+    const day = THREE.MathUtils.smoothstep(altD, -6, 8), golden = 1 - THREE.MathUtils.smoothstep(altD, 2, 22)
+    sunDir.copy(altD > 1 ? dir : new THREE.Vector3(-0.4, 0.8, 0.45).normalize())
+    skyU.sunPosition.value.copy(dir)
+    sky.visible = altD > -5
+    scene.background = altD > -5 ? null : NIGHT.fog
+    const fogC = NIGHT.fog.clone().lerp(DAY.fog.clone().lerp(DUSK.fog, golden * 0.7), day)
+    ;(scene.fog as THREE.Fog).color.copy(fogC)
+    hemi.intensity = 0.2 + 0.85 * day
+    hemi.color.copy(NIGHT.hemiSky.clone().lerp(DAY.hemiSky, day))
+    hemi.groundColor.copy(DAY.hemiGround)
+    sun.intensity = altD > 1 ? 3.4 * THREE.MathUtils.smoothstep(altD, 0, 14) + 0.2 : 0.3
+    sun.color.copy(altD > 1 ? DAY.sunCol.clone().lerp(DUSK.sunCol, golden) : NIGHT.sunCol)
+    const lights = 1 - THREE.MathUtils.smoothstep(altD, -4, 4)
+    wallMat.emissive.set(0xffd9a0); wallMat.emissiveIntensity = 1.4 * lights
+    nightRoads.value = lights
+    renderer.toneMappingExposure = 0.9 + 0.2 * lights
+    document.body.classList.toggle('noche', lights > 0.5)
   }
-  nightBtn.addEventListener('click', () => setNight(!night))
+  const qh = new URLSearchParams(location.search).get('hora')?.match(/^(\d{1,2}):?(\d{2})?$/)
+  if (qh) slider.value = String(Math.min(1380, Math.max(300, +qh[1] * 60 + +(qh[2] ?? 0))))
+  slider.addEventListener('input', () => setHora(+slider.value))
+  setHora(+slider.value)
+  document.querySelectorAll<HTMLButtonElement>('button[data-hora]').forEach(b => b.addEventListener('click', () => { slider.value = b.dataset.hora!; setHora(+slider.value) }))
 
   // Vistas
   const ground0 = heightAt(0, 0)
@@ -401,6 +553,7 @@ async function main() {
     const sc = sun.shadow.camera
     if (Math.abs(sc.right - ext) > 30) { sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.updateProjectionMatrix() }
     renderer.render(scene, camera)
+    if (frame++ % 3 === 0) updateStreetLabels()
     // etiquetas
     for (const l of labels) {
       tmp.copy(l.pos).project(camera)
@@ -414,6 +567,18 @@ async function main() {
 }
 
 // ---------- Auxiliares ----------
+// Posición del sol (aproximación de bajo costo, error menor a 1°). Devuelve altura y azimut desde el norte, en radianes.
+function sunPosition(date: Date, lat: number, lng: number) {
+  const r = Math.PI / 180, d = date.getTime() / 86400000 - 10957.5
+  const g = (357.529 + 0.98560028 * d) * r, q = 280.459 + 0.98564736 * d
+  const L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * r, e = (23.439 - 0.00000036 * d) * r
+  const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L))
+  const gmst = ((18.697374558 + 24.06570982441908 * d) % 24 + 24) % 24
+  const H = (gmst * 15 + lng) * r - ra, la = lat * r
+  const alt = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H))
+  const az = Math.atan2(-Math.cos(dec) * Math.sin(H), Math.sin(dec) * Math.cos(la) - Math.cos(dec) * Math.sin(la) * Math.cos(H))
+  return { alt, az }
+}
 function tint(geo: THREE.BufferGeometry, hex: number) {
   const g = geo.index ? geo.toNonIndexed() : geo
   for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k)

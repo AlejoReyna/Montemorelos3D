@@ -6,9 +6,11 @@
     <meta name="description" content="Montemorelos, Nuevo León, en 3D con datos abiertos de Overture Maps, OpenStreetMap y Copernicus." />
     <meta name="theme-color" content="#1f3b2d" />
     <title>Montemorelos 3D</title>
+    <meta name="claude:search" content="Mapa 3D interactivo de Montemorelos, Nuevo León, hecho con Three.js. Se puede girar y acercar la ciudad, ver edificios con alturas reales, calles con nombres, árboles y la plaza con su kiosco. Una barra mueve la hora del sol del amanecer a la noche, cuando se prenden las ventanas." />
   </head>
   <body>
     <canvas id="scene" aria-label="Montemorelos en 3D"></canvas>
+    <div id="streets"></div>
     <div id="labels"></div>
     <div id="info" class="info" role="status"></div>
     <div id="loading" class="loading"><div class="spinner"></div><span>Cargando Montemorelos</span></div>
@@ -16,7 +18,12 @@
       <h1>Montemorelos <span>3D</span></h1>
       <p>Nuevo León, México</p>
     </header>
-    <button class="card night-btn" id="night-btn">Ver de noche</button>
+    <div class="card hora" id="hora-card">
+      <span class="sol" aria-hidden="true">☀</span>
+      <input type="range" id="hora" min="300" max="1380" step="5" value="1020" aria-label="Hora del día" />
+      <strong id="hora-txt">17:00</strong>
+      <button data-hora="1290" title="Noche">Noche</button>
+    </div>
     <aside class="card panel" id="panel">
       <button class="panel-toggle" id="panel-toggle" aria-expanded="false" aria-controls="panel-body">Capas y leyenda</button>
       <div class="panel-body" id="panel-body">
@@ -28,6 +35,7 @@
           <label><input type="checkbox" data-layer="monumentos" checked /> Monumentos</label>
           <label><input type="checkbox" data-layer="lugares" checked /> Lugares</label>
           <label><input type="checkbox" data-layer="sombras" checked /> Sombras</label>
+          <label><input type="checkbox" data-layer="nombres" checked /> Nombres</label>
         </fieldset>
         <p class="note">Alturas de Google Open Buildings 2.5D (2023) para 29,345 edificios. Los demás se dibujan a 3 m. El kiosco y la parroquia son modelos aproximados.</p>
         <div class="views">
@@ -45,7 +53,8 @@
         <li><strong>Edificios:</strong> Overture Maps Foundation, release 2026-12-16.0 (huellas de Microsoft ML Buildings, Google Open Buildings y OpenStreetMap). ODbL 1.0.</li>
         <li><strong>Calles, parques y agua:</strong> © colaboradores de OpenStreetMap, obtenidos a través de Overture Maps 2026-12-16.0. ODbL 1.0.</li>
         <li><strong>Alturas:</strong> Google Open Buildings 2.5D Temporal, año 2023, CC BY 4.0. Altura estimada desde imágenes Sentinel-2 con resolución efectiva de 4 m; cada edificio toma el percentil 80 de los píxeles de su huella.</li>
-        <li><strong>Cobertura del suelo y árboles:</strong> Overture Maps land_cover 2026-12-16.0 (derivado de ESA WorldCover). Los árboles se distribuyen dentro de las zonas de bosque y huertas; su posición individual es ilustrativa.</li>
+        <li><strong>Cobertura del suelo y árboles:</strong> Overture Maps land_cover 2026-12-16.0 (derivado de ESA WorldCover). Los árboles se distribuyen dentro de las zonas de bosque y huertas; su posición individual es ilustrativa. Los árboles de banqueta, los tinacos y los colores de fachada son detalles ilustrativos, no datos.</li>
+        <li><strong>Nombres de calles:</strong> OpenStreetMap vía Overture Maps.</li>
         <li><strong>Relieve:</strong> Copernicus DEM GLO-30. © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, provisto bajo COPERNICUS por la Unión Europea y la ESA.</li>
         <li><strong>Lugares:</strong> Overture Maps Places 2026-12-16.0. CDLA Permissive 2.0.</li>
         <li><strong>Visor:</strong> Three.js.</li>
