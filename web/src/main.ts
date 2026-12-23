@@ -34,7 +34,8 @@ renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFShadowMap
 
 const scene = new THREE.Scene()
-const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 5, 40000)
+const NEAR = 5, FAR = 40000
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, NEAR, FAR)
 const controls = new MapControls(camera, canvas)
 controls.enableDamping = true
 controls.dampingFactor = 0.08
@@ -448,6 +449,7 @@ async function main() {
     ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1)
     ray.setFromCamera(ndc, camera)
     const hit = ray.intersectObjects([wallMesh, roofMesh, monumentos], true)[0]
+    if (calle && (!hit || hit.distance > 120)) { hideInfo(); return caminarA(e) }
     if (!hit || hit.faceIndex == null) return hideInfo()
     if (monumentos.getObjectById(hit.object.id)) {
       return showInfo(hit.object.parent?.name || 'Monumento', ['Modelo aproximado hecho a mano, sin medidas publicadas.'], e.clientX, e.clientY)
@@ -528,7 +530,211 @@ async function main() {
     anim = { from: [controls.target.clone(), camera.position.clone()], to, t0: performance.now() }
   }
   document.querySelectorAll<HTMLButtonElement>('button[data-view]').forEach(b => b.addEventListener('click', () => fly(b.dataset.view!)))
+  const flyTo = (t: THREE.Vector3, c: THREE.Vector3, instant = false) => {
+    if (instant) { controls.target.copy(t); camera.position.copy(c); controls.update(); return }
+    anim = { from: [controls.target.clone(), camera.position.clone()], to: [t.clone(), c.clone()], t0: performance.now() }
+  }
+  // cámara a cierta distancia del punto, mirando desde el rumbo dado (grados desde el norte)
+  const viewOf = (x: number, z: number, dist = 260, rumbo = 210, alto = 0.62) => {
+    const g = heightAt(x, z), a = rumbo * Math.PI / 180
+    return { t: new THREE.Vector3(x, g, z), c: new THREE.Vector3(x + Math.sin(a) * dist, g + dist * alto, z - Math.cos(a) * dist) }
+  }
   fly('centro', true)
+
+  // ---------- Navegación ----------
+  const norm = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  type Hallazgo = { nombre: string; tipo: string; x: number; z: number }
+  const indice: Hallazgo[] = lugares.map(l => { const [x, z] = toXZ(l.lng, l.lat); return { nombre: l.nombre, tipo: 'Lugar', x, z } })
+  {
+    const porNombre = new Map<string, { x: number; z: number }[]>()
+    for (const a of labelAnchors) (porNombre.get(a.name) ?? porNombre.set(a.name, []).get(a.name)!).push(a)
+    for (const [nombre, pts] of porNombre) {
+      // el punto de la calle más cercano al centro del pueblo
+      const p = pts.reduce((m, q) => (Math.hypot(q.x, q.z) < Math.hypot(m.x, m.z) ? q : m))
+      indice.push({ nombre, tipo: 'Calle', x: p.x, z: p.z })
+    }
+  }
+  const marca = document.createElement('div'); marca.className = 'marca'; marca.style.display = 'none'; document.body.append(marca)
+  let marcaPos: THREE.Vector3 | null = null
+  const irA = (h: Hallazgo) => {
+    salirCalle(); pararRecorrido()
+    const v = viewOf(h.x, h.z, h.tipo === 'Calle' ? 330 : 240)
+    flyTo(v.t, v.c)
+    marcaPos = new THREE.Vector3(h.x, heightAt(h.x, h.z) + 2, h.z)
+  }
+  const buscar = document.getElementById('buscar') as HTMLInputElement
+  const resultados = document.getElementById('resultados')!
+  let elegidos: Hallazgo[] = [], activo = 0
+  const pintar = () => {
+    resultados.replaceChildren(...elegidos.map((h, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = i === activo ? 'on' : ''
+      const n = document.createElement('span'); n.textContent = h.nombre
+      const t = document.createElement('small'); t.textContent = h.tipo
+      b.append(n, t)
+      b.addEventListener('pointerdown', ev => ev.preventDefault())
+      b.addEventListener('click', () => { irA(h); buscar.value = h.nombre; cerrar() })
+      return b
+    }))
+    resultados.hidden = elegidos.length === 0
+  }
+  const cerrar = () => { elegidos = []; pintar(); buscar.blur() }
+  buscar.addEventListener('input', () => {
+    const q = norm(buscar.value.trim())
+    if (q.length < 2) { elegidos = []; pintar(); return }
+    const palabras = q.split(/\s+/)
+    elegidos = indice.filter(h => { const n = norm(h.nombre); return palabras.every(w => n.includes(w)) })
+      .sort((a, b) => (a.tipo === b.tipo ? a.nombre.length - b.nombre.length : a.tipo === 'Lugar' ? -1 : 1)).slice(0, 7)
+    activo = 0; pintar()
+  })
+  buscar.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { activo = Math.min(elegidos.length - 1, activo + 1); pintar(); e.preventDefault() }
+    else if (e.key === 'ArrowUp') { activo = Math.max(0, activo - 1); pintar(); e.preventDefault() }
+    else if (e.key === 'Enter' && elegidos[activo]) { const h = elegidos[activo]; irA(h); buscar.value = h.nombre; cerrar() }
+    else if (e.key === 'Escape') cerrar()
+  })
+  buscar.addEventListener('blur', () => setTimeout(() => { elegidos = []; pintar() }, 150))
+
+  // Recorridos: paradas en lugares de Overture Places
+  const lugar = (n: string) => indice.find(h => h.nombre === n)!
+  const RECORRIDOS: Record<string, { titulo: string; paradas: { h: Hallazgo; rumbo: number; dist: number }[] }> = {
+    centro: { titulo: 'Centro', paradas: [
+      { h: lugar('Plaza Zaragoza'), rumbo: 200, dist: 230 },
+      { h: lugar('Presidencia Municipal de Montemorelos'), rumbo: 240, dist: 200 },
+      { h: lugar('Parroquia San Mateo del Pilon'), rumbo: 160, dist: 170 },
+    ] },
+    parques: { titulo: 'Parques y museos', paradas: [
+      { h: lugar('Ecoparque el Pilón'), rumbo: 190, dist: 420 },
+      { h: lugar('Museo Valle del Pilón'), rumbo: 230, dist: 260 },
+    ] },
+    monumentos: { titulo: 'Monumentos', paradas: [
+      { h: lugar('Museo Del Cristo Gigante'), rumbo: 150, dist: 300 },
+      { h: lugar('Mirador Monumento a Morelos'), rumbo: 260, dist: 300 },
+    ] },
+  }
+  const barra = document.getElementById('recorrido')!
+  const rTitulo = barra.querySelector('strong')!, rParada = barra.querySelector('span')!
+  let rec: { id: string; i: number; t: number } | null = null
+  const verParada = () => {
+    const r = RECORRIDOS[rec!.id], p = r.paradas[rec!.i]
+    const v = viewOf(p.h.x, p.h.z, isPhone ? p.dist * 1.35 : p.dist, p.rumbo)
+    flyTo(v.t, v.c); marcaPos = null
+    rTitulo.textContent = r.titulo
+    rParada.textContent = `${p.h.nombre} · ${rec!.i + 1} de ${r.paradas.length}`
+    rec!.t = performance.now()
+  }
+  const empezarRecorrido = (id: string) => { salirCalle(); rec = { id, i: 0, t: 0 }; barra.hidden = false; document.body.classList.add('en-recorrido'); verParada() }
+  const pararRecorrido = () => { if (!rec) return; rec = null; barra.hidden = true; document.body.classList.remove('en-recorrido') }
+  const paso = (d: number) => { if (!rec) return; const n = RECORRIDOS[rec.id].paradas.length; rec.i = (rec.i + d + n) % n; verParada() }
+  document.querySelectorAll<HTMLButtonElement>('button[data-recorrido]').forEach(b => b.addEventListener('click', () => { empezarRecorrido(b.dataset.recorrido!); if (isPhone) setOpen(false) }))
+  barra.querySelector('[data-paso="-1"]')!.addEventListener('click', () => paso(-1))
+  barra.querySelector('[data-paso="1"]')!.addEventListener('click', () => paso(1))
+  barra.querySelector('[data-salir]')!.addEventListener('click', pararRecorrido)
+
+  // Modo calle: a la altura de los ojos, con arrastre para mirar y teclas o botones para caminar
+  const calleBar = document.getElementById('calle')!
+  let calle: { yaw: number; pitch: number; antes: THREE.Vector3[]; ir: THREE.Vector3 | null } | null = null
+  const teclas = new Set<string>()
+  const OJOS = 1.7
+  const entrarCalle = () => {
+    pararRecorrido()
+    const t = controls.target.clone(), d = t.clone().sub(camera.position)
+    calle = { yaw: Math.atan2(-d.x, -d.z), pitch: 0, antes: [controls.target.clone(), camera.position.clone()], ir: null }
+    anim = null; controls.enabled = false
+    camera.position.set(t.x, heightAt(t.x, t.z) + OJOS, t.z)
+    camera.near = 0.3; camera.far = 9000; camera.fov = 62; camera.updateProjectionMatrix()
+    document.body.classList.add('en-calle'); calleBar.hidden = false; marcaPos = null; setOpen(false)
+  }
+  function salirCalle() {
+    if (!calle) return
+    controls.enabled = true
+    controls.target.copy(calle.antes[0]); camera.position.copy(calle.antes[1]); camera.up.set(0, 1, 0); controls.update()
+    camera.near = NEAR; camera.far = FAR; camera.fov = 45; camera.updateProjectionMatrix()
+    calle = null; document.body.classList.remove('en-calle'); calleBar.hidden = true; if (!isPhone) setOpen(true)
+  }
+  document.getElementById('btn-calle')!.addEventListener('click', () => { calle ? salirCalle() : entrarCalle(); if (isPhone) setOpen(false) })
+  calleBar.querySelector('[data-salir]')!.addEventListener('click', salirCalle)
+  for (const b of calleBar.querySelectorAll<HTMLButtonElement>('[data-mover]')) {
+    const k = b.dataset.mover!
+    b.addEventListener('pointerdown', e => { e.preventDefault(); teclas.add(k) })
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => teclas.delete(k))
+  }
+  window.addEventListener('keydown', e => {
+    if (!calle || e.target === buscar) return
+    const k = ({ KeyW: 'w', ArrowUp: 'w', KeyS: 's', ArrowDown: 's', KeyA: 'a', KeyD: 'd', ArrowLeft: 'izq', ArrowRight: 'der', ShiftLeft: 'rapido', ShiftRight: 'rapido' } as Record<string, string>)[e.code]
+    if (k) { teclas.add(k); e.preventDefault() }
+    if (e.code === 'Escape') salirCalle()
+  })
+  window.addEventListener('keyup', e => { const k = ({ KeyW: 'w', ArrowUp: 'w', KeyS: 's', ArrowDown: 's', KeyA: 'a', KeyD: 'd', ArrowLeft: 'izq', ArrowRight: 'der', ShiftLeft: 'rapido', ShiftRight: 'rapido' } as Record<string, string>)[e.code]; if (k) teclas.delete(k) })
+  let mirando: { x: number; y: number } | null = null
+  canvas.addEventListener('pointerdown', e => { if (calle) { mirando = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId) } })
+  canvas.addEventListener('pointermove', e => {
+    if (!calle || !mirando) return
+    const k = 0.0042 * (60 / camera.fov) * (isPhone ? 1.3 : 1)
+    calle.yaw += (e.clientX - mirando.x) * k; calle.pitch = THREE.MathUtils.clamp(calle.pitch + (e.clientY - mirando.y) * k, -1.2, 1.2)
+    mirando = { x: e.clientX, y: e.clientY }
+  })
+  canvas.addEventListener('pointerup', () => { mirando = null })
+  // un toque en el suelo camina hasta ese punto
+  const caminarA = (e: PointerEvent) => {
+    ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1)
+    ray.setFromCamera(ndc, camera)
+    const o = ray.ray.origin, d = ray.ray.direction
+    for (let s = 2; s < 600; s += 2) {
+      const x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s
+      if (y <= heightAt(x, z)) { calle!.ir = new THREE.Vector3(x, 0, z); return }
+    }
+  }
+  let ultimoTiempo = performance.now()
+  const moverCalle = () => {
+    const ahora = performance.now(), dt = Math.min(0.1, (ahora - ultimoTiempo) / 1000); ultimoTiempo = ahora
+    if (!calle) return
+    const vel = teclas.has('rapido') ? 18 : 6
+    if (teclas.has('izq')) calle.yaw += 1.6 * dt
+    if (teclas.has('der')) calle.yaw -= 1.6 * dt
+    const fx = -Math.sin(calle.yaw), fz = -Math.cos(calle.yaw)
+    let mx = 0, mz = 0
+    if (teclas.has('w')) { mx += fx; mz += fz }
+    if (teclas.has('s')) { mx -= fx; mz -= fz }
+    if (teclas.has('a')) { mx += fz; mz -= fx }
+    if (teclas.has('d')) { mx -= fz; mz += fx }
+    if (mx || mz) { calle.ir = null; const l = Math.hypot(mx, mz); camera.position.x += mx / l * vel * dt; camera.position.z += mz / l * vel * dt }
+    else if (calle.ir) {
+      const dx = calle.ir.x - camera.position.x, dz = calle.ir.z - camera.position.z, l = Math.hypot(dx, dz)
+      if (l < 0.5) calle.ir = null
+      else { const st = Math.min(l, Math.max(8, l * 1.5) * dt); camera.position.x += dx / l * st; camera.position.z += dz / l * st }
+    }
+    limit(camera.position)
+    camera.position.y = heightAt(camera.position.x, camera.position.z) + OJOS
+    camera.rotation.set(calle.pitch * -1, calle.yaw, 0, 'YXZ')
+    controls.target.set(camera.position.x + fx * 30, camera.position.y, camera.position.z + fz * 30)
+  }
+
+  // Compartir: un enlace que abre esta misma vista y hora
+  const aviso = document.getElementById('aviso')!
+  const avisar = (t: string) => { aviso.textContent = t; aviso.hidden = false; clearTimeout((avisar as any).t); (avisar as any).t = setTimeout(() => (aviso.hidden = true), 2600) }
+  document.getElementById('btn-compartir')!.addEventListener('click', async () => {
+    const r = (v: number) => Math.round(v)
+    const t = controls.target, c = camera.position
+    const q = new URLSearchParams()
+    q.set('v', [t.x, t.y, t.z, c.x, c.y, c.z].map(r).join(','))
+    q.set('hora', (document.getElementById('hora-txt')!.textContent || '').replace(':', ''))
+    if (calle) q.set('calle', [r(c.x), r(c.z), calle.yaw.toFixed(2), calle.pitch.toFixed(2)].join(','))
+    const enlace = `${location.origin}${location.pathname}?${q}`
+    try { await navigator.clipboard.writeText(enlace); avisar('Enlace copiado') }
+    catch { buscar.value = enlace; buscar.select(); avisar('Copia el enlace del buscador') }
+  })
+  {
+    const v = params.get('v')?.split(',').map(Number)
+    if (v && v.length === 6 && v.every(Number.isFinite)) flyTo(new THREE.Vector3(v[0], v[1], v[2]), new THREE.Vector3(v[3], v[4], v[5]), true)
+    const cl = params.get('calle')?.split(',').map(Number)
+    if (cl && cl.length === 4 && cl.every(Number.isFinite)) {
+      controls.target.set(cl[0], heightAt(cl[0], cl[1]), cl[1]); entrarCalle(); calle!.yaw = cl[2]; calle!.pitch = cl[3]
+      calle!.antes = [new THREE.Vector3(cl[0], heightAt(cl[0], cl[1]), cl[1]), new THREE.Vector3(cl[0] - 200, heightAt(cl[0], cl[1]) + 180, cl[1] + 250)]
+    }
+    const r = params.get('recorrido'); if (r && RECORRIDOS[r]) empezarRecorrido(r)
+  }
+  // cualquier toque del usuario pausa el avance automático del recorrido
+  canvas.addEventListener('pointerdown', () => { if (rec) rec.t = Infinity })
 
   // ---------- Bucle ----------
   const tmp = new THREE.Vector3()
@@ -539,11 +745,16 @@ async function main() {
       controls.target.lerpVectors(anim.from[0], anim.to[0], e); camera.position.lerpVectors(anim.from[1], anim.to[1], e)
       if (k >= 1) anim = null
     }
-    controls.update()
-    limit(controls.target)
-    // la cámara no atraviesa el terreno
-    const gy = heightAt(camera.position.x, camera.position.z) + 8
-    if (camera.position.y < gy) camera.position.y = gy
+    if (calle) moverCalle()
+    else {
+      if (anim) { /* vuelo en curso */ } else ultimoTiempo = performance.now()
+      controls.update()
+      limit(controls.target)
+      // la cámara no atraviesa el terreno
+      const gy = heightAt(camera.position.x, camera.position.z) + 8
+      if (camera.position.y < gy) camera.position.y = gy
+    }
+    if (rec && !anim && performance.now() - rec.t > 7000) paso(1)
     // la sombra sigue el punto de interés
     const tg = controls.target
     sun.target.position.copy(tg)
@@ -554,6 +765,12 @@ async function main() {
     if (Math.abs(sc.right - ext) > 30) { sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.updateProjectionMatrix() }
     renderer.render(scene, camera)
     if (frame++ % 3 === 0) updateStreetLabels()
+    if (marcaPos) {
+      tmp.copy(marcaPos).project(camera)
+      const vis = tmp.z < 1 && Math.abs(tmp.x) < 1.05 && Math.abs(tmp.y) < 1.05
+      marca.style.display = vis ? '' : 'none'
+      if (vis) marca.style.transform = `translate(${(tmp.x + 1) / 2 * window.innerWidth}px, ${(1 - tmp.y) / 2 * window.innerHeight}px) translate(-50%, -50%)`
+    } else marca.style.display = 'none'
     // etiquetas
     for (const l of labels) {
       tmp.copy(l.pos).project(camera)

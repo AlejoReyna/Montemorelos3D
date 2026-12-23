@@ -18,6 +18,23 @@
       <h1>Montemorelos <span>3D</span></h1>
       <p>Nuevo León, México</p>
     </header>
+    <div class="card buscador" role="search">
+      <input id="buscar" type="search" placeholder="Buscar calle o lugar" autocomplete="off" aria-label="Buscar calle o lugar" />
+      <div id="resultados" class="resultados" hidden></div>
+    </div>
+    <div class="card barra" id="recorrido" hidden>
+      <button data-paso="-1" aria-label="Parada anterior">‹</button>
+      <div><strong></strong><span></span></div>
+      <button data-paso="1" aria-label="Siguiente parada">›</button>
+      <button data-salir class="salir">Salir</button>
+    </div>
+    <div class="card barra" id="calle" hidden>
+      <div><strong>Modo calle</strong><span class="ayuda">Arrastra para mirar. Toca el suelo o usa W A S D para caminar.</span></div>
+      <button data-mover="w" aria-label="Avanzar">▲</button>
+      <button data-mover="s" aria-label="Retroceder">▼</button>
+      <button data-salir class="salir">Salir</button>
+    </div>
+    <div class="aviso" id="aviso" role="status" hidden></div>
     <div class="card hora" id="hora-card">
       <span class="sol" aria-hidden="true">☀</span>
       <input type="range" id="hora" min="300" max="1380" step="5" value="1020" aria-label="Hora del día" />
@@ -42,6 +59,16 @@
           <button data-view="centro">Centro</button>
           <button data-view="pueblo">Todo el pueblo</button>
           <button data-view="planta">Vista de planta</button>
+        </div>
+        <p class="sub">Recorridos</p>
+        <div class="views">
+          <button data-recorrido="centro">Centro</button>
+          <button data-recorrido="parques">Parques y museos</button>
+          <button data-recorrido="monumentos">Monumentos</button>
+        </div>
+        <div class="views">
+          <button id="btn-calle" class="fuerte">Modo calle</button>
+          <button id="btn-compartir" class="fuerte">Copiar enlace de esta vista</button>
         </div>
         <p class="hint">Arrastra para moverte. Clic derecho o dos dedos para girar e inclinar.</p>
       </div>
