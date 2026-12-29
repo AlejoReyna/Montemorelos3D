@@ -10,6 +10,7 @@ import { GRUPO, pictograma } from './iconos'
 import { Rejilla } from './instancias'
 import { fuente, materialesMonumento, templo } from './monumentos'
 import { museo, MUSEO } from './museo'
+import { campus, campusSinArboles } from './campus'
 import { ecoparque, HUELLAS_FALSAS, sinArboles } from './ecoparque'
 import { cargarRelieve, crearSuelo, hornearHuellas } from './suelo'
 import './style.css'
@@ -96,6 +97,7 @@ async function main() {
     const x = ed.centros[b * 2], z = ed.centros[b * 2 + 1], [x0, z0, x1, z1] = ed.cajas.subarray(b * 4, b * 4 + 4)
     if (HUELLAS_FALSAS.some(p => p[0] > x0 && p[0] < x1 && p[1] > z0 && p[1] < z1 && Math.hypot(p[0] - x, p[1] - z) < 14)) { ocultos.add(b); ed.cajas.set([0, 0, -9, -9], b * 4) } // sin caja no estorba al caminar
   }
+  const universidad = campus(meta, ed, heightAt, ocultos); monumentos.add(universidad.grupo)
   scene.add(monumentos)
   const edificios = await crearEdificios(ed, calleCerca, comercioCerca, ocultos)
   scene.add(edificios.grupo)
@@ -116,7 +118,7 @@ async function main() {
     const dx = x - sitioMuseo[0], dz = z - sitioMuseo[1], co = Math.cos(MUSEO.rumbo), si = Math.sin(MUSEO.rumbo), u = dx * co - dz * si, v = dx * si + dz * co
     return Math.abs(u) < MUSEO.ancho / 2 + 2 && v > -MUSEO.fondo / 2 - 4 && v < MUSEO.fondo / 2 + MUSEO.terraza + 2
   }
-  const arboles = await crearArboles(heightAt, (x, z) => (!!plaza && Math.hypot(x - plaza[0], z - plaza[1]) < 14) || enTerraza(x, z) || sinArboles(x, z))
+  const arboles = await crearArboles(heightAt, (x, z) => (!!plaza && Math.hypot(x - plaza[0], z - plaza[1]) < 14) || enTerraza(x, z) || sinArboles(x, z) || campusSinArboles(x, z))
   scene.add(arboles.grupo)
 
   // ---------- Etiquetas ----------
@@ -258,7 +260,7 @@ async function main() {
   // ---------- Hora ----------
   const hora = controlHora(meta.origen[1], meta.origen[0], (_, alt, az) => {
     const luces = cielo.aplicar(alt, az)
-    mats.vitral.emissiveIntensity = luces * 1.1; parque.iluminar(luces)
+    mats.vitral.emissiveIntensity = luces * 1.1; parque.iluminar(luces); universidad.iluminar(luces)
     document.body.classList.toggle('noche', luces > 0.5)
   })
   const qh = params.get('hora')?.match(/^(\d{1,2}):?(\d{2})?$/)
