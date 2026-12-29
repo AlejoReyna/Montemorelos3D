@@ -11,6 +11,7 @@ import { Rejilla } from './instancias'
 import { fuente, materialesMonumento, templo } from './monumentos'
 import { museo, MUSEO } from './museo'
 import { campus, campusSinArboles } from './campus'
+import { enPlaza, plaza as plazaFundadores, plazaSinArboles } from './plaza'
 import { ecoparque, HUELLAS_FALSAS, sinArboles } from './ecoparque'
 import { cargarRelieve, crearSuelo, hornearHuellas } from './suelo'
 import './style.css'
@@ -98,6 +99,7 @@ async function main() {
     if (HUELLAS_FALSAS.some(p => p[0] > x0 && p[0] < x1 && p[1] > z0 && p[1] < z1 && Math.hypot(p[0] - x, p[1] - z) < 14)) { ocultos.add(b); ed.cajas.set([0, 0, -9, -9], b * 4) } // sin caja no estorba al caminar
   }
   const universidad = campus(meta, ed, heightAt, ocultos); monumentos.add(universidad.grupo)
+  const fundadores = plazaFundadores(meta, ed, heightAt, ocultos); monumentos.add(fundadores.grupo)
   scene.add(monumentos)
   const edificios = await crearEdificios(ed, calleCerca, comercioCerca, ocultos)
   scene.add(edificios.grupo)
@@ -105,7 +107,7 @@ async function main() {
   await avance(0.6, 'Trazando calles y huertas')
   const zona = new THREE.Vector4(-4000, -3500, 7000, 7000)
   const huellas = hornearHuellas(renderer, edificios.techos, zona)
-  const [suelo, red] = await Promise.all([crearSuelo(meta, entorno, H, zona, huellas), crearCalles(lineas, heightAt, habitado)])
+  const [suelo, red] = await Promise.all([crearSuelo(meta, entorno, H, zona, huellas), crearCalles(lineas.filter(l => !(l.tipo === 4 && l.pts.filter(p => enPlaza(...p)).length > l.pts.length / 2)), heightAt, habitado)])
   scene.add(suelo.grupo, ...red.calles, red.agua)
   await avance(0.8, 'Plantando árboles')
   const libre = new Rejilla(X0, Z0, X1, Z1, 2) // dónde hay edificios cerca del centro, para saber qué nombres tapan
@@ -118,7 +120,7 @@ async function main() {
     const dx = x - sitioMuseo[0], dz = z - sitioMuseo[1], co = Math.cos(MUSEO.rumbo), si = Math.sin(MUSEO.rumbo), u = dx * co - dz * si, v = dx * si + dz * co
     return Math.abs(u) < MUSEO.ancho / 2 + 2 && v > -MUSEO.fondo / 2 - 4 && v < MUSEO.fondo / 2 + MUSEO.terraza + 2
   }
-  const arboles = await crearArboles(heightAt, (x, z) => (!!plaza && Math.hypot(x - plaza[0], z - plaza[1]) < 14) || enTerraza(x, z) || sinArboles(x, z) || campusSinArboles(x, z))
+  const arboles = await crearArboles(heightAt, (x, z) => (!!plaza && Math.hypot(x - plaza[0], z - plaza[1]) < 14) || enTerraza(x, z) || sinArboles(x, z) || campusSinArboles(x, z) || plazaSinArboles(x, z))
   scene.add(arboles.grupo)
 
   // ---------- Etiquetas ----------
@@ -260,7 +262,7 @@ async function main() {
   // ---------- Hora ----------
   const hora = controlHora(meta.origen[1], meta.origen[0], (_, alt, az) => {
     const luces = cielo.aplicar(alt, az)
-    mats.vitral.emissiveIntensity = luces * 1.1; parque.iluminar(luces); universidad.iluminar(luces)
+    mats.vitral.emissiveIntensity = luces * 1.1; parque.iluminar(luces); universidad.iluminar(luces); fundadores.iluminar(luces)
     document.body.classList.toggle('noche', luces > 0.5)
   })
   const qh = params.get('hora')?.match(/^(\d{1,2}):?(\d{2})?$/)
