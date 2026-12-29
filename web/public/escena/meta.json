@@ -19,10 +19,10 @@
   "max": 555.0703125
  },
  "edificios": {
-  "n": 33970,
-  "vertices": 152726,
-  "con_altura_ob": 29345,
-  "sin_altura_ob": 4622
+  "n": 35681,
+  "vertices": 160335,
+  "con_altura_ob": 30980,
+  "sin_altura_ob": 4698
  },
  "lineas": 5301,
  "arboles": {

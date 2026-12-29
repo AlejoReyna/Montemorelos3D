@@ -8,6 +8,7 @@ Datos descargados el 22 de diciembre de 2026 para el rectángulo `-99.90,25.12,-
 | --- | --- | --- | --- |
 | Alturas de edificios | Google Open Buildings 2.5D Temporal (`GOOGLE/Research/open-buildings-temporal/v1` en Earth Engine), año 2023, 4 m de resolución efectiva | v1 | CC BY 4.0 |
 | Edificios | Overture Maps, tema buildings (Microsoft ML Buildings 2026-12-04, Google Open Buildings 2024-04-16, OpenStreetMap 2026-11-29) | release 2026-12-16.0 | ODbL 1.0 |
+| Edificios que Overture no trae | Google Open Buildings v3, celda S2 867d (`open-buildings-data` en Google Cloud Storage), inferencia de mayo de 2023 | v3 | CC BY 4.0 u ODbL 1.0 |
 | Calles y vías de tren | Overture Maps, tema transportation (datos de OpenStreetMap y 66 tramos de TomTom) | release 2026-12-16.0 | ODbL 1.0 |
 | Parques y espacios públicos | Overture Maps, tema base/land_use (OpenStreetMap) | release 2026-12-16.0 | ODbL 1.0 |
 | Ríos y cuerpos de agua | Overture Maps, tema base/water (OpenStreetMap) | release 2026-12-16.0 | ODbL 1.0 |
@@ -27,16 +28,17 @@ Créditos de las imágenes: contiene datos modificados de Copernicus Sentinel 20
 ## Conteos
 
 - 33,987 huellas de edificios que tocan el rectángulo (33,970 con su centro dentro). 24,439 de Microsoft, 9,436 de Google y 112 de OpenStreetMap.
+- 1,711 construcciones más de Google Open Buildings v3, para un total de 35,681 en el visor (`pipeline/agregar_google.py`). Entra la detección que se encima 10 % o menos con lo que ya hay, mide 15 m² o más, no la cruza una calle y tiene confianza de 0.765 o más (umbral que Google publica para 80 % de precisión en esta zona). Con confianza de 0.65 a 0.765 entra solo si el mapa de alturas 2.5D también ve construcción en 75 % o más de su huella. Quedaron fuera 857 por dudosas, 408 por estar sobre una calle, 1,344 por chicas y 13 repetidas.
 - 5,270 tramos de calle y 2 de vía férrea. 659 km de vialidades (sin andadores, senderos ni terracerías), 703 km en total.
 - Elevación en el rectángulo: de 356 a 562 m, promedio 431 m (modelo de superficie, geoide EGM2008).
-- 29,345 edificios con altura de Google Open Buildings 2.5D: mediana 4.0 m, percentil 90 5.6 m, máximo 32.1 m. Cada edificio toma el percentil 80 de los píxeles de su huella con presencia de 0.3 o más.
-- Ciudad viva: 1,723 de los 2,393 lugares de Overture Places (los que tienen nombre, categoría y confianza de 0.5 o más).
+- 30,980 edificios con altura de Google Open Buildings 2.5D: mediana 4.0 m, percentil 90 5.6 m, máximo 32.1 m. Cada edificio toma el percentil 80 de los píxeles de su huella con presencia de 0.3 o más.
+- Ciudad viva: 1,718 de los 2,393 lugares de Overture Places (los que tienen nombre, categoría y confianza de 0.5 o más). Se quitaron 5 que solo traían el centro genérico del municipio como ubicación, y 16 se movieron al edificio de OpenStreetMap con su mismo nombre, a 100 m o menos (`pipeline/etiquetas.py`).
 - Detalle por capa en `conteos.json`.
 
 ## Limitaciones de cobertura
 
-- **Alturas:** Overture solo trae altura para 2 edificios. Las alturas del visor son estimaciones de Google desde imágenes Sentinel-2 de 2023, no mediciones. Con píxeles de 4 m, un edificio pequeño pegado a otro más alto puede tomar parte de su altura. Los 4,622 edificios sin dato se dibujan a 3 m.
-- **Huellas:** casi todas vienen de modelos de aprendizaje automático (Microsoft y Google). Puede haber huellas faltantes, casas unidas en un solo bloque o techos de lámina tomados como edificio. Revisa unas cuadras que conozcas.
+- **Alturas:** Overture solo trae altura para 2 edificios. Las alturas del visor son estimaciones de Google desde imágenes Sentinel-2 de 2023, no mediciones. Con píxeles de 4 m, un edificio pequeño pegado a otro más alto puede tomar parte de su altura. Los 4,698 edificios sin dato se dibujan a 3 m.
+- **Huellas:** casi todas vienen de modelos de aprendizaje automático (Microsoft y Google). Puede haber huellas faltantes (sobre todo construcciones posteriores a 2023), casas unidas en un solo bloque o techos de lámina tomados como edificio. Revisa unas cuadras que conozcas.
 - **Relieve:** Copernicus GLO-30 es un modelo de superficie con celdas de unos 30 m. Incluye árboles y construcciones, y no sirve para ver el detalle de una calle.
 - **Lugares:** la confianza de Overture Places varía. Los siete lugares con etiqueta tienen 0.8 o más; Ciudad viva usa 0.5 o más. Puede haber negocios cerrados, repetidos con otro nombre o faltantes.
 - **Detalles ilustrativos:** la posición de cada árbol, las ventanas, puertas, pretiles y tinacos, los colores de fachada y techo y los árboles de banqueta no vienen de datos. En la zona urbana, la imagen de 10 m se mezcla con una textura de tierra y pasto.

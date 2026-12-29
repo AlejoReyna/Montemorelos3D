@@ -52,7 +52,7 @@ async function main() {
   const { H, alturaEn: heightAt } = await cargarRelieve(meta)
   const cielo = crearCielo(scene, renderer)
 
-  await avance(0.3, 'Levantando 33,970 edificios')
+  await avance(0.3, 'Levantando 35,681 edificios')
   const ed = await leerEdificios(meta, heightAt)
   const calleCerca = rejillaCalles(meta, lineas), comercioCerca = new Rejilla(X0, Z0, X1, Z1, 4), habitado = new Rejilla(X0, Z0, X1, Z1, 40)
   for (const l of cv.lugares) if (![2, 3, 6, 7, 8].includes(l[1])) comercioCerca.marcar(...toXZ(l[3], l[4]), 11)
