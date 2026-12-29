@@ -14,8 +14,15 @@ Datos descargados el 22 de diciembre de 2026 para el rectángulo `-99.90,25.12,-
 | Lugares y Ciudad viva | Overture Maps, tema places (Overture y Meta) | release 2026-12-16.0 | CDLA Permissive 2.0 |
 | Cobertura de suelo | Overture Maps, tema base/land_cover (derivado de ESA WorldCover) | release 2026-12-16.0 | CC BY 4.0 (ESA WorldCover) vía Overture |
 | Relieve | Copernicus DEM GLO-30, carta N25 W100, bucket público `copernicus-dem-30m` de AWS Open Data | GLO-30 | Licencia Copernicus DEM |
+| Relieve de la sierra (50 km alrededor) | Copernicus DEM GLO-90, bucket público `copernicus-dem-90m` de AWS Open Data | GLO-90 | Licencia Copernicus DEM |
+| Color del suelo | Sentinel-2 L2A, color real a 10 m, bucket público `sentinel-cogs` de AWS Open Data | escena `S2B_14RMN_20260826_0_L2A` | Datos Copernicus Sentinel, uso libre con crédito |
+| Color de la sierra | Sentinel-2 L2A | escenas `S2B_14RLN`, `S2B_14RLP` y `S2B_14RMN` del 4 de diciembre de 2026 y `S2B_14RMP` del 14 de diciembre de 2026 | Datos Copernicus Sentinel, uso libre con crédito |
+| Texturas de estuco, asfalto, cantera, azulejo y teja | Poly Haven | | CC0 |
+| Tipografías Shrikhand y Gabarito | Fontsource | 6.x | SIL OFL 1.1 |
 
 Créditos del relieve: © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, provisto bajo COPERNICUS por la Unión Europea y la ESA.
+
+Créditos de las imágenes: contiene datos modificados de Copernicus Sentinel 2026.
 
 ## Conteos
 
@@ -32,8 +39,9 @@ Créditos del relieve: © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 
 - **Huellas:** casi todas vienen de modelos de aprendizaje automático (Microsoft y Google). Puede haber huellas faltantes, casas unidas en un solo bloque o techos de lámina tomados como edificio. Revisa unas cuadras que conozcas.
 - **Relieve:** Copernicus GLO-30 es un modelo de superficie con celdas de unos 30 m. Incluye árboles y construcciones, y no sirve para ver el detalle de una calle.
 - **Lugares:** la confianza de Overture Places varía. Los siete lugares con etiqueta tienen 0.8 o más; Ciudad viva usa 0.5 o más. Puede haber negocios cerrados, repetidos con otro nombre o faltantes.
-- **Detalles ilustrativos:** la posición de cada árbol, los tinacos, los colores de fachada y los árboles de banqueta no vienen de datos.
-- **Rectángulo:** el límite se dibuja recto; el municipio es mucho más grande que el área cubierta.
+- **Detalles ilustrativos:** la posición de cada árbol, las ventanas, puertas, pretiles y tinacos, los colores de fachada y techo y los árboles de banqueta no vienen de datos. En la zona urbana, la imagen de 10 m se mezcla con una textura de tierra y pasto.
+- **Monumentos:** la fuente de la Plaza Zaragoza se modeló a partir de una fotografía y la parroquia es aproximada. Ninguna tiene medidas publicadas.
+- **Rectángulo:** fuera del rectángulo solo hay relieve y color de satélite, sin calles ni edificios; el municipio es mucho más grande que el área cubierta.
 
 ## Problemas con las fuentes abiertas
 

@@ -3,95 +3,139 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Montemorelos, Nuevo León, en 3D con datos abiertos de Overture Maps, OpenStreetMap y Copernicus." />
-    <meta name="theme-color" content="#1f3b2d" />
+    <meta name="description" content="Montemorelos, Nuevo León, en 3D con datos abiertos de Overture Maps, OpenStreetMap, Sentinel-2 y Copernicus." />
+    <meta name="theme-color" content="#12307a" />
     <title>Montemorelos 3D</title>
-    <meta name="claude:search" content="Mapa 3D interactivo de Montemorelos, Nuevo León, hecho con Three.js. Se puede girar y acercar la ciudad, buscar calles y negocios, hacer recorridos y caminar en modo calle, con edificios con alturas reales, árboles y la plaza con su kiosco. Una barra mueve la hora del sol del amanecer a la noche, cuando se prenden las ventanas." />
+    <meta name="claude:search" content="Mapa 3D interactivo de Montemorelos, Nuevo León, hecho con Three.js. Se puede girar y acercar la ciudad, buscar calles y negocios, hacer recorridos y caminar en modo calle, con edificios con alturas reales, árboles y la plaza con su fuente. Una barra mueve la hora del sol del amanecer a la noche, cuando se prenden las ventanas." />
   </head>
   <body>
     <canvas id="scene" aria-label="Montemorelos en 3D"></canvas>
     <div id="streets"></div>
     <div id="labels"></div>
     <div id="info" class="info" role="status"></div>
-    <div id="loading" class="loading"><div class="spinner"></div><span>Cargando Montemorelos</span></div>
-    <header class="card title">
-      <h1>Montemorelos <span>3D</span></h1>
+
+    <header class="titulo">
+      <h1 class="rotulo">Montemorelos</h1>
       <p>Nuevo León, México</p>
     </header>
-    <div class="card buscador" role="search">
-      <input id="buscar" type="search" placeholder="Buscar calle o lugar" autocomplete="off" aria-label="Buscar calle o lugar" />
-      <div id="resultados" class="resultados" hidden></div>
+
+    <div class="arriba">
+      <div class="buscador" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500 21 21" /></svg>
+        <input id="buscar" type="search" placeholder="Busca una calle o un negocio" autocomplete="off" aria-label="Buscar calle o negocio" />
+        <div id="resultados" class="resultados" hidden></div>
+      </div>
+      <button id="btn-compartir" class="tecla" title="Copiar enlace de esta vista" aria-label="Copiar enlace de esta vista">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.500 4.500 0 0 0 6.400 0l3-3A4.500 4.500 0 0 0 13 4.600l-1 1M14 10a4.500 4.500 0 0 0-6.400 0l-3 3A4.500 4.500 0 0 0 11 19.400l1-1" /></svg>
+      </button>
     </div>
-    <div class="card barra" id="recorrido" hidden>
-      <button data-paso="-1" aria-label="Parada anterior">‹</button>
+
+    <div class="riel">
+      <button id="brujula" class="tecla" title="Orientar al norte" aria-label="Orientar al norte">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="aguja-n" d="M12 2.500 15.500 12h-7z" /><path class="aguja-s" d="M12 21.500 15.500 12h-7z" /></svg>
+      </button>
+      <div class="grupo zoom">
+        <button class="tecla" data-zoom="0.62" title="Acercar" aria-label="Acercar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button>
+        <button class="tecla" data-zoom="1.6" title="Alejar" aria-label="Alejar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button>
+      </div>
+      <div class="grupo" id="mouse-mode" role="group" aria-label="Qué hace arrastrar">
+        <button type="button" class="tecla" data-mouse-mode="rotar" aria-pressed="true" title="Arrastrar gira la cámara (R)" aria-label="Arrastrar gira la cámara"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3v4.500H15" /></svg></button>
+        <button type="button" class="tecla" data-mouse-mode="mover" aria-pressed="false" title="Arrastrar mueve el mapa (R)" aria-label="Arrastrar mueve el mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 5.500 12 3l3 2.500M9 18.500l3 2.500 3-2.500M5.500 9 3 12l2.500 3M18.500 9l2.500 3-2.500 3" /></svg></button>
+      </div>
+    </div>
+
+    <div class="barra" id="recorrido" hidden>
+      <button data-paso="-1" class="tecla" aria-label="Parada anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
       <div><strong></strong><span></span></div>
-      <button data-paso="1" aria-label="Siguiente parada">›</button>
+      <button data-paso="1" class="tecla" aria-label="Siguiente parada"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
       <button data-salir class="salir">Salir</button>
     </div>
-    <div class="card barra" id="calle" hidden>
-      <div><strong>Modo calle</strong><span class="ayuda">Arrastra para mirar. Toca el suelo o usa W A S D para caminar.</span></div>
-      <button data-mover="w" aria-label="Avanzar">▲</button>
-      <button data-mover="s" aria-label="Retroceder">▼</button>
+    <div class="barra" id="calle" hidden>
+      <div><strong>A pie</strong><span class="ayuda">Arrastra para mirar. Toca el suelo o usa W A S D para caminar.</span></div>
+      <button data-mover="w" class="tecla" aria-label="Avanzar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg></button>
+      <button data-mover="s" class="tecla" aria-label="Retroceder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg></button>
       <button data-salir class="salir">Salir</button>
     </div>
     <div class="aviso" id="aviso" role="status" hidden></div>
-    <div class="card hora" id="hora-card">
-      <span class="sol" aria-hidden="true">☀</span>
-      <input type="range" id="hora" min="300" max="1380" step="5" value="1020" aria-label="Hora del día" />
-      <strong id="hora-txt">17:00</strong>
-      <button data-hora="1290" title="Noche">Noche</button>
-    </div>
-    <aside class="card panel" id="panel">
-      <button class="panel-toggle" id="panel-toggle" aria-expanded="false" aria-controls="panel-body">Capas y leyenda</button>
-      <div class="panel-body" id="panel-body">
-        <fieldset>
-          <legend>Capas</legend>
-          <label><input type="checkbox" data-layer="edificios" checked /> Edificios</label>
-          <label><input type="checkbox" data-layer="calles" checked /> Calles</label>
-          <label><input type="checkbox" data-layer="arboles" checked /> Árboles</label>
-          <label><input type="checkbox" data-layer="monumentos" checked /> Monumentos</label>
-          <label><input type="checkbox" data-layer="lugares" checked /> Lugares</label>
-          <label><input type="checkbox" data-layer="sombras" checked /> Sombras</label>
-          <label><input type="checkbox" data-layer="nombres" checked /> Nombres</label>
-          <label><input type="checkbox" data-layer="viva" checked /> Ciudad viva</label>
-        </fieldset>
-        <p class="sub">Ciudad viva · <span id="cv-total"></span> lugares</p>
-        <div class="chips" id="cv-grupos"></div>
-        <p class="note">Alturas de Google Open Buildings 2.5D (2023) para 29,345 edificios. Los demás se dibujan a 3 m. El kiosco y la parroquia son modelos aproximados.</p>
-        <div class="views">
-          <button data-view="centro">Centro</button>
-          <button data-view="pueblo">Todo el pueblo</button>
-          <button data-view="planta">Vista de planta</button>
-        </div>
-        <p class="sub">Recorridos</p>
-        <div class="views">
-          <button data-recorrido="centro">Centro</button>
-          <button data-recorrido="parques">Parques y museos</button>
-          <button data-recorrido="monumentos">Monumentos</button>
-        </div>
-        <div class="views">
-          <button id="btn-calle" class="fuerte">Modo calle</button>
-          <button id="btn-compartir" class="fuerte">Copiar enlace de esta vista</button>
-        </div>
-        <p class="hint">Arrastra para moverte. Clic derecho o dos dedos para girar e inclinar.</p>
+
+    <section class="panel" id="panel-explorar" aria-label="Explorar" hidden>
+      <h2>Vistas</h2>
+      <div class="opciones tres">
+        <button data-view="centro">Centro</button>
+        <button data-view="pueblo">Todo el pueblo</button>
+        <button data-view="planta">Desde arriba</button>
       </div>
-    </aside>
-    <button class="card credits-btn" id="credits-btn" aria-controls="credits">Créditos</button>
+      <h2>Recorridos</h2>
+      <div class="lista">
+        <button data-recorrido="centro"><strong>Centro</strong><span>Plaza Zaragoza, presidencia y parroquia</span></button>
+        <button data-recorrido="parques"><strong>Parques y museos</strong><span>Ecoparque y Museo Valle del Pilón</span></button>
+        <button data-recorrido="monumentos"><strong>Monumentos</strong><span>Cristo Gigante y mirador a Morelos</span></button>
+      </div>
+    </section>
+    <section class="panel" id="panel-negocios" aria-label="Negocios" hidden>
+      <div class="cabeza"><h2><span id="cv-total"></span> negocios y lugares</h2><button id="cv-todos" class="enlace">Ver todos</button></div>
+      <div class="filtros" id="cv-grupos"></div>
+      <p class="nota">Elige qué mostrar en el mapa y toca un punto para ver su ficha.</p>
+    </section>
+    <section class="panel" id="panel-capas" aria-label="Capas" hidden>
+      <h2>Mostrar en el mapa</h2>
+      <div class="capas">
+        <label><input type="checkbox" data-layer="edificios" checked /> Edificios</label>
+        <label><input type="checkbox" data-layer="calles" checked /> Calles</label>
+        <label><input type="checkbox" data-layer="arboles" checked /> Árboles</label>
+        <label><input type="checkbox" data-layer="monumentos" checked /> Monumentos</label>
+        <label><input type="checkbox" data-layer="lugares" checked /> Lugares</label>
+        <label><input type="checkbox" data-layer="nombres" checked /> Nombres de calles</label>
+        <label><input type="checkbox" data-layer="sombras" checked /> Sombras</label>
+        <label><input type="checkbox" data-layer="satelite" checked /> Imagen satelital</label>
+      </div>
+      <p class="nota">29,345 edificios tienen altura estimada por satélite (Google, 2023). Los demás se dibujan a 3 m.</p>
+      <p class="nota" id="mouse-hint"></p>
+    </section>
+
+    <div class="abajo">
+      <nav class="muelle" aria-label="Herramientas del mapa">
+        <button data-panel="explorar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19 9.500 8l4 6 2.500-4L21 19zM16.500 6.500h.01" /></svg>Explorar</button>
+        <button data-panel="negocios" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500 5.500 4h13L20 9.500a2.700 2.700 0 0 1-5.300 0 2.700 2.700 0 0 1-5.400 0 2.700 2.700 0 0 1-5.300 0zM5.500 12.500V20h13v-7.500M10 20v-4.500h4V20" /></svg>Negocios</button>
+        <button data-panel="capas" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 9l9 5 9-5zM3.500 13.500 12 18.200l8.500-4.700" /></svg>Capas</button>
+        <button id="btn-calle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5.200a1.200 1.200 0 1 0 0-2.400 1.200 1.200 0 0 0 0 2.400zM8 12l2-4.200 3-.8 2 3.500 3 1M12.500 8 11.500 13.500l3 3 1 4.700M11 14.500 9 18l-2.500 3" /></svg>A pie</button>
+      </nav>
+      <section class="sol" aria-label="Hora del sol">
+        <svg id="sol-svg" aria-hidden="true"></svg>
+        <input type="range" id="hora" min="300" max="1380" step="5" value="990" aria-label="Hora del día" />
+        <strong id="hora-txt">16:30</strong>
+        <span id="sol-horas"></span>
+        <button id="ahora" title="Poner la hora actual">Ahora</button>
+      </section>
+    </div>
+    <button class="credits-btn" id="credits-btn" aria-controls="credits">Créditos</button>
+
     <dialog id="credits" class="credits">
       <h2>Créditos y fuentes</h2>
       <ul>
         <li><strong>Edificios:</strong> Overture Maps Foundation, release 2026-12-16.0 (huellas de Microsoft ML Buildings, Google Open Buildings y OpenStreetMap). ODbL 1.0.</li>
         <li><strong>Calles, parques y agua:</strong> © colaboradores de OpenStreetMap, obtenidos a través de Overture Maps 2026-12-16.0. ODbL 1.0.</li>
         <li><strong>Alturas:</strong> Google Open Buildings 2.5D Temporal, año 2023, CC BY 4.0. Altura estimada desde imágenes Sentinel-2 con resolución efectiva de 4 m; cada edificio toma el percentil 80 de los píxeles de su huella.</li>
-        <li><strong>Cobertura del suelo y árboles:</strong> Overture Maps land_cover 2026-12-16.0 (derivado de ESA WorldCover). Los árboles se distribuyen dentro de las zonas de bosque y huertas; su posición individual es ilustrativa. Los árboles de banqueta, los tinacos y los colores de fachada son detalles ilustrativos, no datos.</li>
-        <li><strong>Nombres de calles:</strong> OpenStreetMap vía Overture Maps.</li>
-        <li><strong>Relieve:</strong> Copernicus DEM GLO-30. © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, provisto bajo COPERNICUS por la Unión Europea y la ESA.</li>
-        <li><strong>Lugares y Ciudad viva:</strong> Overture Maps Places 2026-12-16.0, CDLA Permissive 2.0. Ciudad viva muestra los lugares con nombre y confianza de 0.5 o más, agrupados por su categoría en Overture. Puede haber negocios cerrados o faltantes.</li>
+        <li><strong>Imagen del suelo y de la sierra:</strong> contiene datos modificados de Copernicus Sentinel 2026 (Sentinel-2 L2A, agosto y diciembre), obtenidos de Sentinel-2 COGs en AWS Open Data. En la zona urbana el detalle fino de tierra y pasto es ilustrativo.</li>
+        <li><strong>Relieve:</strong> Copernicus DEM GLO-30 en el municipio y GLO-90 en la Sierra Madre Oriental. © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, provisto bajo COPERNICUS por la Unión Europea y la ESA.</li>
+        <li><strong>Cobertura del suelo y árboles:</strong> Overture Maps land_cover 2026-12-16.0 (derivado de ESA WorldCover). Los árboles se distribuyen dentro de las zonas de bosque y huertas; su posición individual es ilustrativa.</li>
+        <li><strong>Lugares y negocios:</strong> Overture Maps Places 2026-12-16.0, CDLA Permissive 2.0. Se muestran los lugares con nombre y confianza de 0.5 o más, agrupados por su categoría en Overture. Puede haber negocios cerrados o faltantes.</li>
+        <li><strong>Texturas:</strong> Poly Haven (CC0) para estuco, asfalto, cantera, azulejo y teja.</li>
+        <li><strong>Tipografía:</strong> Shrikhand y Gabarito, SIL Open Font License 1.1.</li>
         <li><strong>Visor:</strong> Three.js.</li>
       </ul>
-      <p>Las alturas son estimaciones de satélite, no mediciones. 4,622 edificios sin dato se dibujan a 3 m. El kiosco y la parroquia son modelos aproximados sin medidas publicadas.</p>
+      <p>Las alturas son estimaciones de satélite, no mediciones. 4,622 edificios sin dato se dibujan a 3 m. Las ventanas, puertas, pretiles, tinacos, colores de fachada y techo y los árboles de banqueta son detalles ilustrativos, no datos. La fuente de la plaza y la parroquia son modelos aproximados sin medidas publicadas; la fuente se modeló a partir de una fotografía.</p>
       <form method="dialog"><button>Cerrar</button></form>
     </dialog>
+
+    <div id="loading" class="loading">
+      <svg viewBox="0 0 320 150" aria-hidden="true">
+        <path class="arco" d="M20 140 A140 130 0 0 1 300 140" pathLength="1" />
+        <g id="carga-sol"><circle r="17" /><path d="M1-16c2-8 9-11 16-10-1 7-8 12-16 10z" /></g>
+      </svg>
+      <p class="rotulo">Montemorelos</p>
+      <span role="status">Cargando el mapa</span>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
