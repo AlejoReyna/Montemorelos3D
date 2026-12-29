@@ -14,6 +14,8 @@
     "vite": "^8.4.5"
   },
   "dependencies": {
+    "@fontsource-variable/gabarito": "^6.0.0",
+    "@fontsource/shrikhand": "^6.0.0",
     "three": "^0.188.0"
   }
 }

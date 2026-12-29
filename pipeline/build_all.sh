@@ -32,4 +32,7 @@ python3 make_scene.py ../work/raw "$DEM" ../web/public/escena "${ALTURAS_TIF:-da
 # 4. Lugares marcados y capa Ciudad viva (Overture Places)
 python3 pick_places.py ../work/raw/ov_place.geojson ../web/public/escena/lugares.json
 python3 make_ciudad_viva.py ../work/raw/ov_place.geojson ../web/public/escena/ciudad_viva.json
+
+# 5. Color real del suelo (Sentinel-2) y la sierra en el horizonte (Copernicus GLO-90). Lee por ventanas de AWS Open Data.
+python3 make_entorno.py ../web/public/escena
 ls -la ../web/public/escena

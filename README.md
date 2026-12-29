@@ -1,26 +1,26 @@
 # Montemorelos 3D
 
-Mapa 3D abierto de Montemorelos, Nuevo León, hecho con Three.js: edificios con alturas estimadas por satélite, calles con nombre, árboles, relieve, los negocios de la ciudad y una barra para mover la hora del sol. Funciona en celular y computadora sin servidor ni claves. Forma parte del atlas comunitario [México 3D](https://github.com/CoyStan/mexico-3d).
+Mapa 3D abierto de Montemorelos, Nuevo León, hecho con Three.js: edificios con alturas estimadas por satélite, calles con nombre, huertas, la Sierra Madre en el horizonte, los negocios de la ciudad y un sol que se arrastra para cambiar la hora. Funciona en celular y computadora sin servidor ni claves. Forma parte del atlas comunitario [México 3D](https://github.com/CoyStan/mexico-3d).
 
 Visor: https://alejoreyna.github.io/Montemorelos3D/
 
-![Centro de Montemorelos con la capa Ciudad viva](capturas/escritorio-ciudad-viva.jpg)
+![Centro de Montemorelos con la Sierra Madre al fondo](capturas/escritorio-centro.jpg)
 
 ## Qué incluye
 
 - **Edificios:** 33,970 huellas de Overture Maps 2026-12-16.0. 29,345 tienen altura de Google Open Buildings 2.5D (2023); los otros 4,622 se dibujan a 3 m. Al tocar uno ves de dónde sale su altura.
-- **Calles:** red de OpenStreetMap vía Overture, con nombres que siguen la calle, banquetas y línea al centro en avenidas.
-- **Relieve y suelo:** Copernicus GLO-30 y la cobertura de suelo de Overture (bosque, huertas, pasto, agua).
-- **Hora del sol:** la barra pone el sol donde está en Montemorelos a esa hora del día de hoy. De noche se prenden las ventanas y las calles.
-- **Ciudad viva:** 1,723 negocios y lugares de Overture Places en 9 grupos (comida, tiendas, salud, escuelas, servicios, hospedaje, templos y cultura, deporte y gobierno), con filtros y ficha al tocarlos.
-- **Navegación:** buscador de calles y lugares, recorridos por el centro, parques y museos, y monumentos, modo calle a la altura de los ojos y enlace para compartir la vista (`?v=`, `?hora=`, `?calle=`, `?recorrido=`).
-- **Monumentos:** el kiosco de la Plaza Zaragoza y la Parroquia de San Mateo son modelos aproximados sin medidas publicadas.
+- **Calles:** red de OpenStreetMap vía Overture, con nombres que siguen la calle, y banquetas donde hay casas.
+- **Suelo, relieve y sierra:** color real de Sentinel-2 a 10 m sobre el relieve Copernicus GLO-30. Alrededor, 50 km de la Sierra Madre Oriental con Copernicus GLO-90. En la zona urbana el detalle fino de tierra y pasto es ilustrativo.
+- **Hora del sol:** la naranja recorre el cielo de hoy en Montemorelos y pone la luz de esa hora. De noche se prenden las ventanas y las calles.
+- **Negocios:** 1,723 negocios y lugares de Overture Places en 9 grupos (comida, tiendas, salud, escuelas, servicios, hospedaje, templos y cultura, deporte y gobierno), con filtros y ficha al tocarlos.
+- **Navegación:** buscador de calles y lugares, recorridos por el centro, parques y museos, y monumentos, modo a pie que no atraviesa los muros y enlace para compartir la vista (`?v=`, `?hora=`, `?calle=`, `?recorrido=`).
+- **Monumentos:** la fuente de la Plaza Zaragoza (hecha a partir de una fotografía) y la Parroquia de San Mateo son modelos aproximados sin medidas publicadas.
 
-Los árboles individuales, los tinacos, los colores de fachada y los árboles de banqueta son detalles ilustrativos, no datos. Fuentes, versiones, conteos y limitaciones: [docs/FUENTES.md](docs/FUENTES.md).
+Los árboles individuales, las ventanas y puertas, los tinacos, los colores de fachada y techo y los árboles de banqueta son detalles ilustrativos, no datos. Fuentes, versiones, conteos y limitaciones: [docs/FUENTES.md](docs/FUENTES.md).
 
-| De noche | Modo calle | Teléfono |
+| Al anochecer | A pie, en la fuente de la plaza | Teléfono |
 | --- | --- | --- |
-| ![Vista de noche](capturas/escritorio-noche.jpg) | ![Modo calle](capturas/modo-calle.jpg) | ![Teléfono](capturas/telefono-centro.jpg) |
+| ![Vista al anochecer](capturas/escritorio-noche.jpg) | ![La fuente de la Plaza Zaragoza a pie](capturas/modo-calle.jpg) | ![Teléfono](capturas/telefono-centro.jpg) |
 
 ## Estructura
 
@@ -28,13 +28,21 @@ Los árboles individuales, los tinacos, los colores de fachada y los árboles de
 Montemorelos3D/
 ├── web/                      Visor Vite + TypeScript + Three.js
 │   ├── index.html
-│   ├── src/main.ts           Escena, luz, capas, navegación y fichas
+│   ├── src/main.ts           Arranque, cámara, paneles, buscador, recorridos y modo a pie
+│   ├── src/suelo.ts          Terreno, sierra y sombra de contacto de los edificios
+│   ├── src/edificios.ts      Muros, techos, pretiles y azoteas; fachadas.ts dibuja puertas y ventanas
+│   ├── src/calles.ts         Pavimento, banquetas, río y nombres
+│   ├── src/arboles.ts        Bosque, naranjos y árboles de banqueta
+│   ├── src/monumentos.ts     Fuente de la plaza y parroquia
+│   ├── src/cielo.ts          Sol, crepúsculo, noche, bruma y sombras; hora.ts es el control de la naranja
 │   ├── src/style.css
-│   └── public/escena/        Datos binarios listos (2.6 MB en total)
+│   ├── public/texturas/      Materiales de Poly Haven (CC0)
+│   └── public/escena/        Datos listos para el visor (4.0 MB en total)
 ├── pipeline/                 Scripts para regenerar la escena desde cero
 │   ├── build_all.sh
 │   ├── make_scene.py         Terreno, suelo, edificios, calles y árboles
-│   ├── make_ciudad_viva.py   Capa Ciudad viva
+│   ├── make_ciudad_viva.py   Negocios y lugares
+│   ├── make_entorno.py       Color de Sentinel-2 y relieve de la sierra
 │   ├── earth_engine_alturas.js   Exporta las alturas de Google Open Buildings 2.5D
 │   └── datos/alturas_open_buildings_2023.tif
 ├── cities/montemorelos.json  Ficha para el registro de México 3D
@@ -65,7 +73,7 @@ python3 -m pip install -r pipeline/requirements.txt
 sh pipeline/build_all.sh
 ```
 
-El script descarga Overture Maps directo de su bucket público en S3, baja la carta N25 W100 de Copernicus GLO-30 y genera los archivos de `web/public/escena/`. Los archivos intermedios quedan en `work/`, que no se sube al repositorio.
+El script descarga Overture Maps directo de su bucket público en S3, baja la carta N25 W100 de Copernicus GLO-30, lee por ventanas Sentinel-2 y GLO-90 y genera los archivos de `web/public/escena/`. Los archivos intermedios quedan en `work/`, que no se sube al repositorio.
 
 Las alturas vienen en `pipeline/datos/alturas_open_buildings_2023.tif`. Para regenerarlas, corre `pipeline/earth_engine_alturas.js` en el editor de Google Earth Engine, exporta el GeoTIFF y pásalo con `ALTURAS_TIF=ruta.tif sh pipeline/build_all.sh`. Para cambiar a INEGI CEM 3.0 o a calles directas de Geofabrik, sigue `pipeline/fuentes_alternativas.sh`.
 
@@ -77,4 +85,4 @@ Las alturas vienen en `pipeline/datos/alturas_open_buildings_2023.tif`. Para reg
 
 ## Licencia
 
-Código bajo [MIT](LICENSE). Los datos conservan sus licencias: ODbL 1.0 para OpenStreetMap y Overture (edificios, transporte, uso y cobertura de suelo, agua), CDLA Permissive 2.0 para Overture Places, CC BY 4.0 para Google Open Buildings 2.5D y la licencia de Copernicus DEM. Los créditos completos están en el visor (botón Créditos).
+Código bajo [MIT](LICENSE). Los datos conservan sus licencias: ODbL 1.0 para OpenStreetMap y Overture (edificios, transporte, uso y cobertura de suelo, agua), CDLA Permissive 2.0 para Overture Places, CC BY 4.0 para Google Open Buildings 2.5D y las licencias de Copernicus DEM y Copernicus Sentinel. Las texturas de Poly Haven son CC0 y las tipografías Shrikhand y Gabarito usan la SIL Open Font License 1.1. Los créditos completos están en el visor (botón Créditos).

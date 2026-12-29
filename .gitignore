@@ -3,3 +3,5 @@ dist/
 work/
 .venv/
 __pycache__/
+# Imagen de Esri: no es dato abierto y el visor ya no la usa
+web/public/escena/suelo_sat.jpg
