@@ -104,7 +104,7 @@ export async function crearCalles(lineas: Linea[], alturaEn: AlturaEn, habitado:
       // raya pintada con borde suave a cualquier distancia
       float raya(float d, float medio, float an) { return (1.0 - smoothstep(medio - an * 0.5, medio + an * 0.5, abs(d))) * min(1.0, medio * 2.0 / max(an, 0.001)); }`,
     color: /* glsl */`{
-      float k = floor(vV.z), tapa = step(0.1, fract(vV.z)); vec2 wp = vMundo.xz;
+      float k = floor(vV.z + 0.1), tapa = step(0.2, fract(vV.z + 0.1)); /* el margen evita el moteado al interpolar un entero */ vec2 wp = vMundo.xz;
       float n = texture2D(uRuido, wp / 47.0).r, m = texture2D(uRuido, wp / 7.0).g, an = fwidth(vV.x), orilla = abs(vV.x) / vV.w;
       vec3 col;
       if (k < 4.5) {
@@ -139,7 +139,7 @@ export async function crearCalles(lineas: Linea[], alturaEn: AlturaEn, habitado:
     }`,
     // lámparas: charcos de luz cálida cada 32 m, más juntos en avenidas
     emisivo: /* glsl */`{
-      float k = floor(vV.z);
+      float k = floor(vV.z + 0.1);
       if (k < 4.5) {
         float paso = k < 2.5 ? 26.0 : 38.0, a = (fract(vV.y / paso) - 0.5) * paso, lado = mod(floor(vV.y / paso), 2.0) * 2.0 - 1.0;
         float d2 = a * a + pow(vV.x - lado * vV.w * 0.7, 2.0), lejos = smoothstep(500.0, 2600.0, vFogDepth);
@@ -153,7 +153,7 @@ export async function crearCalles(lineas: Linea[], alturaEn: AlturaEn, habitado:
     color: /* glsl */`{
       vec2 wp = vMundo.xz; float m = texture2D(uRuido, wp / 9.0).g, n = texture2D(uRuido, wp / 61.0).r;
       vec3 col = mix(vec3(0.44, 0.42, 0.38), vec3(0.60, 0.57, 0.51), n * 0.6 + m * 0.4);
-      float t = fract(vV.z) > 0.1 ? 0.0 : 1.0, an = fwidth(vV.y / 1.5);
+      float t = fract(vV.z + 0.1) > 0.2 ? 0.0 : 1.0, an = fwidth(vV.y / 1.5);
       col *= 1.0 - 0.22 * t * (1.0 - smoothstep(0.02, 0.02 + an, abs(fract(vV.y / 1.5) - 0.5))) * (1.0 - smoothstep(0.1, 0.5, an));
       float guarnicion = 1.0 - smoothstep(0.0, 0.2, abs(abs(vV.x) - (vV.w - ${BANQUETA.toFixed(1)})) - 0.12);
       col = mix(col, vec3(0.66, 0.64, 0.6), guarnicion * t);

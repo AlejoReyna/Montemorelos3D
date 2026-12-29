@@ -58,7 +58,7 @@ const EDIFICIOS: Edificio[] = [
   { nombre: 'Dormitorio de señoritas', en: [-1667.9, -449.3], alto: 10.4, muro: 0xf1f0ec, vestir: franjas(ROSA, 3, 10.5) },
   { nombre: 'Dormitorio de señoritas', en: [-1636.8, -440], alto: 10.4, muro: 0xf1f0ec, vestir: franjas(ROSA, 3, 10.5) },
 ]
-const FUENTE_ORO: P = [-1531.3, -468.5], ENTRADA: P = [-1424, -380], ZONA = [-1700, -725, -1385, -355]
+const FUENTE_ORO: P = [-1531.3, -468.5], ENTRADA: P = [-1427.2, -386], ZONA = [-1700, -725, -1385, -355]
 const PISTA: P[] = [[-1519, -707.2], [-1546.9, -612], [-1535.5, -594], [-1500.4, -584.1], [-1483.7, -588.6], [-1455.1, -693.7], [-1469.6, -706.2], [-1496.6, -712.1]]
 const BEIS: P[] = [[-1418.1, -552.4], [-1393, -621], [-1419.7, -624.7], [-1447.7, -618.6], [-1472.1, -601.5], [-1485.4, -575.7]]
 const TENIS: P[][] = [[[-1411, -701.3], [-1401.2, -682.3], [-1392, -686.6], [-1402.3, -705.6]], [[-1413.7, -674.5], [-1404.2, -679.1], [-1415.6, -699.7], [-1424.2, -694.9]]]
@@ -71,13 +71,14 @@ const dentro = (p: P[], x: number, z: number) => {
   return d
 }
 export const campusSinArboles = (x: number, z: number) => x > ZONA[0] && x < -1380 && z > ZONA[1] && z < -360 &&
-  ([PISTA, BEIS, EXPLANADA, ...TENIS].some(p => dentro(p, x, z)) || Math.hypot(x - FUENTE_ORO[0], z - FUENTE_ORO[1]) < 10 || Math.hypot(x - ENTRADA[0], z - ENTRADA[1]) < 11)
+  ([PISTA, BEIS, EXPLANADA, ...TENIS].some(p => dentro(p, x, z)) || Math.hypot(x - FUENTE_ORO[0], z - FUENTE_ORO[1]) < 10 || Math.hypot(x - ENTRADA[0], z - ENTRADA[1]) < 13)
 
 export function campus(meta: Meta, ed: Datos, alturaEn: AlturaEn, ocultos: Set<number>) {
   const grupo = new THREE.Group(); grupo.name = 'Universidad de Montemorelos'
   const M = (roughness: number, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness, ...extra })
   const vidrio = M(0.2, { emissive: 0xffc070, emissiveIntensity: 0 }), mats: Record<Mat, THREE.Material> = { pintura: M(0.9), vidrio, lamina: M(0.45, { metalness: 0.4, side: THREE.DoubleSide }) }
   const color = new THREE.Color()
+  let rotulo: ReturnType<typeof rotuloEntrada> | null = null
   const nuevo = (nombre: string) => {
     const partes: Partial<Record<Mat, THREE.BufferGeometry[]>> = {}
     const pon = (m: Mat, geo: THREE.BufferGeometry, hex: number) => {
@@ -89,6 +90,7 @@ export function campus(meta: Meta, ed: Datos, alturaEn: AlturaEn, ocultos: Set<n
     return { pon, cerrar }
   }
 
+  for (let i = 0; i < ed.n; i++) if (Math.hypot(ed.centros[i * 2] + 1416.1, ed.centros[i * 2 + 1] + 389.5) < 3) { ocultos.add(i); ed.cajas.set([0, 0, -9, -9], i * 4) } // huella que es el extremo del marco de entrada
   for (const q of EDIFICIOS) {
     let b = -1, bd = 6
     for (let i = 0; i < ed.n; i++) { const d = Math.hypot(ed.centros[i * 2] - q.en[0], ed.centros[i * 2 + 1] - q.en[1]); if (d < bd) { bd = d; b = i } }
@@ -120,14 +122,44 @@ export function campus(meta: Meta, ed: Datos, alturaEn: AlturaEn, ocultos: Set<n
     cerrar()
   }
 
-  // ---------- Entrada principal: marco morado
+  // ---------- Entrada principal: marco morado con el arco rebajado, medido por proporción en los cuadros del recorrido
   {
-    const { pon, cerrar } = nuevo('Entrada principal de la universidad'), [x, z] = ENTRADA, y = alturaEn(x, z), giro = Math.atan2(0.49, 0.87)
+    const { pon, cerrar } = nuevo('Entrada principal de la universidad'), [x, z] = ENTRADA, y = alturaEn(x, z) + 0.12, giro = Math.atan2(0.49, 0.87), co = Math.cos(giro), si = Math.sin(giro)
     const c = (g: THREE.BufferGeometry, hex: number, m: Mat = 'pintura') => pon(m, g.rotateY(giro).translate(x, y, z), hex)
-    const s = new THREE.Shape(); s.moveTo(-10, -1); s.lineTo(-10, 6.2); s.lineTo(10, 6.2); s.lineTo(10, -1); s.lineTo(5.6, -1); s.lineTo(5.6, 3.7); s.quadraticCurveTo(0, 4.5, -5.6, 3.7); s.lineTo(-5.6, -1); s.closePath()
-    c(new THREE.ExtrudeGeometry(s, { depth: 2.4, bevelEnabled: false }).translate(0, 0, -1.2), 0x4a2a8c); c(new THREE.BoxGeometry(0.5, 3.9, 2).translate(-1.6, 1.9, 0), 0x2f3036)
-    for (const l of [-1, 1]) { c(new THREE.BoxGeometry(9, 0.6, 0.35).translate(l * 14.6, 0.1, 0), 0xe9e6df); for (let k = 0; k < 20; k++) c(new THREE.BoxGeometry(0.06, 1.7, 0.06).translate(l * (10.3 + k * 0.45), 1.2, 0), 0xf2f2f2, 'lamina'); c(new THREE.BoxGeometry(9, 0.07, 0.07).translate(l * 14.6, 2, 0), 0xf2f2f2, 'lamina') }
-    cerrar(); for (const lado of [0, Math.PI]) grupo.add(letrero('UNIVERSIDAD DE MONTEMORELOS', 14, 0.9, '#ece9f5', new THREE.Vector3(x, y + 5.3, z), giro + lado, 1.24))
+    const cubo = (w: number, h: number, d: number, a: number, b: number, e: number, hex: number, m: Mat = 'pintura') => c(new THREE.BoxGeometry(w, h, d).translate(a, b + h / 2, e), hex, m)
+    /** Pieza apoyada en el suelo, que sube y baja con el terreno. */
+    const suelo = (a: number, e: number) => alturaEn(x + a * co + e * si, z - a * si + e * co) - y + 0.47
+    const MORADO = 0x452a8f, GRIS = 0x55535c, AMARILLO = 0xf2bd12, FONDO = 2.8, V = 5.6, ARR = 3.55, CLAVE = 4.27
+    const arco = (k: THREE.Shape, w: number, sube: number) => { k.lineTo(w, -1); k.lineTo(w, ARR + sube); k.quadraticCurveTo(0, 2 * CLAVE - ARR + sube, -w, ARR + sube); k.lineTo(-w, -1) }
+    const s = new THREE.Shape(); s.moveTo(-10, -1); s.lineTo(-10, 6.2); s.lineTo(10, 6.2); s.lineTo(10, -1); arco(s, V, 0); s.closePath()
+    c(new THREE.ExtrudeGeometry(s, { depth: FONDO, bevelEnabled: false, curveSegments: 24 }).translate(0, 0, -FONDO / 2), MORADO)
+    // forro gris del paso: jambas e intradós
+    const f = new THREE.Shape(); f.moveTo(V + 0.02, -1); f.lineTo(V + 0.02, ARR + 0.02); f.quadraticCurveTo(0, 2 * CLAVE - ARR + 0.02, -V - 0.02, ARR + 0.02); f.lineTo(-V - 0.02, -1); f.lineTo(-V + 0.05, -1); f.lineTo(-V + 0.05, ARR - 0.05); f.quadraticCurveTo(0, 2 * CLAVE - ARR - 0.05, V - 0.05, ARR - 0.05); f.lineTo(V - 0.05, -1); f.closePath()
+    c(new THREE.ExtrudeGeometry(f, { depth: FONDO + 0.02, bevelEnabled: false, curveSegments: 24 }).translate(0, 0, -FONDO / 2 - 0.01), GRIS)
+    cubo(20.2, 0.08, FONDO + 0.2, 0, 6.2, 0, 0x5a3fa6)
+    for (const l of [-1, 1]) {
+      cubo(1.3, 0.12, 0.14, l * (V - 0.75), ARR - 0.12, FONDO / 2 - 0.35, 0xe8e6df); cubo(0.22, 0.2, 0.3, l * 6.75, 3.9, FONDO / 2 + 0.15, 0xf2f1ec, 'vidrio') // lámparas y reflectores
+      cubo(0.3, 0.32, FONDO + 0.4, l * (V - 0.14), -0.02, 0, AMARILLO); cubo(0.75, 0.42, 0.55, l * (V - 0.1), -0.02, FONDO / 2 + 0.3, AMARILLO)
+      // reja blanca sobre un murete, por delante del muro
+      const zr = FONDO / 2 + 0.75, x0 = l * 5.55, n = 26, paso = 0.27
+      cubo(n * paso, 0.45, 0.25, x0 + (l * n * paso) / 2, -0.35, zr, 0x8f8d8a)
+      for (let k = 0; k <= n; k++) cubo(k % 9 ? 0.035 : 0.09, 1.95, k % 9 ? 0.035 : 0.09, x0 + l * k * paso, 0.05, zr, 0xf3f2f5, 'lamina')
+      for (const h of [0.12, 0.4, 0.95, 1.5, 1.97]) cubo(n * paso, 0.05, 0.05, x0 + (l * n * paso) / 2, h, zr, 0xf3f2f5, 'lamina')
+      // setos recortados con guarnición amarilla hacia adentro
+      for (let k = 0; k < 9; k++) { const e = -4.5 - k * 1.7, a = l * (V + 0.6), g = suelo(a, e); cubo(1.5, 1.0, 1.74, a + l * 0.5, g - 0.2, e, k % 2 ? 0x5f8a34 : 0x6a9539); cubo(0.22, 0.3, 1.72, a - l * 0.4, g - 0.2, e, AMARILLO) }
+    }
+    // tope y rayas amarillas del pavimento
+    cubo(11.2, 0.09, 0.35, 0, suelo(0, FONDO / 2 + 0.4) - 0.06, FONDO / 2 + 0.4, AMARILLO)
+    const raya = (a0: number, e0: number, a1: number, e1: number, w: number) => { const l = Math.hypot(a1 - a0, e1 - e0), n = Math.ceil(l / 1.5); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, a = a0 + (a1 - a0) * t, e = e0 + (e1 - e0) * t; c(new THREE.BoxGeometry(w, 0.05, l / n + 0.03).rotateY(Math.atan2(a1 - a0, e1 - e0)).translate(a, suelo(a, e), e), AMARILLO) } }
+    raya(-1.5, FONDO / 2 + 0.4, -3.1, 9, 0.24); raya(-1.5, FONDO / 2 + 0.4, 0, -6, 0.24); raya(0, -6, 0, -12, 0.24)
+    for (const [a, e, h] of [[-1.8, 1.9, 2.05], [-2.5, 3.4, 1.35]]) { cubo(0.16, h + 0.3, 0.16, a, suelo(a, e) - 0.3, e, AMARILLO); cubo(0.18, 0.05, 0.18, a, suelo(a, e) + h, e, 0xd9a30c) }
+    // isleta con caseta de cobro, alto y plumas
+    { const e = -13, g = suelo(0, e); cubo(1.2, 0.3, 3, 0, g - 0.1, e, AMARILLO); cubo(0.7, 1.35, 0.8, -0.35, g + 0.15, e, 0xf4f3ef); cubo(0.35, 1.25, 0.4, 0.35, g + 0.15, e + 0.6, 0xc8382c)
+      cubo(0.07, 2.1, 0.07, 0.35, g, e + 1.1, 0xd9dcdc, 'lamina'); c(new THREE.CylinderGeometry(0.38, 0.38, 0.05, 8).rotateY(Math.PI / 8).rotateX(Math.PI / 2).translate(0.35, g + 1.95, e + 1.16), 0xc0261f)
+      for (const l of [-1, 1]) { for (let k = 0; k < 8; k++) cubo(0.58, 0.1, 0.07, l * (0.75 + k * 0.58), g + 1.0, e, k % 2 ? 0xc8382c : 0xf4f3ef); cubo(0.22, 1.1, 0.22, l * 5.35, g - 0.1, e, l < 0 ? AMARILLO : 0xd9641e) } }
+    // jardinera de flores a la derecha
+    { const r = mulberry(8); cubo(4.4, 0.75, 1.5, 8.4, -0.3, FONDO / 2 + 2.1, 0x6f6c6a); for (let k = 0; k < 90; k++) c(new THREE.IcosahedronGeometry(0.13 + r() * 0.12, 0).translate(6.4 + r() * 4, 0.5 + r() * 0.55, FONDO / 2 + 1.5 + r() * 1.2), [0x4f7a35, 0x5d8a3a, 0x3f6a30, 0xc8322a, 0xe0792b, 0xd9a02c][(r() * 6) | 0]) }
+    cerrar(); rotulo = rotuloEntrada(new THREE.Vector3(x + si * (FONDO / 2 + 0.03), y + 5.08, z + co * (FONDO / 2 + 0.03)), giro); grupo.add(rotulo)
   }
 
   // ---------- Monumento Ad Missionem: alas de lámina perforada sobre una base redonda
@@ -163,7 +195,7 @@ export function campus(meta: Meta, ed: Datos, alturaEn: AlturaEn, ocultos: Set<n
     cerrar()
   }
   grupo.add(piso(meta, alturaEn))
-  return { grupo, iluminar: (n: number) => { vidrio.emissiveIntensity = n * 0.55 } }
+  return { grupo, iluminar: (n: number) => { vidrio.emissiveIntensity = n * 0.55; if (rotulo) rotulo.material.emissiveIntensity = n * 0.8 } }
 
   /** Pórtico de Rectoría en el patio, con escalera al segundo piso. */
   function portico(pon: (m: Mat, g: THREE.BufferGeometry, c: number) => void, y: number) {
@@ -182,6 +214,24 @@ export function campus(meta: Meta, ed: Datos, alturaEn: AlturaEn, ocultos: Set<n
     for (const l of [-1, 1]) { const s = new THREE.Shape(); s.moveTo(-2.1, 0); s.lineTo(2.1, 0); s.lineTo(2.1, 1.3); s.absellipse(0, 1.3, 2.1, 1.7, 0, Math.PI, false); s.lineTo(-2.1, 0); c('vidrio', new THREE.ExtrudeGeometry(s, { depth: 0.15, bevelEnabled: false }).translate(l * 5.4, 0.1, 1.95), 0x2a3338) }
     c('pintura', new THREE.BoxGeometry(1.6, 3.6, 0.4).translate(11.5, 1.6, 3.4), 0x4a2a8c); c('pintura', new THREE.BoxGeometry(1.6, 1, 0.42).translate(11.5, 3.9, 3.4), 0xf2f0f6)
   }
+}
+
+/** Nombre y emblema (flama sobre un libro abierto) del frente de la entrada, con su sombra sobre el muro. */
+function rotuloEntrada(pos: THREE.Vector3, giro: number) {
+  const W = 14.6, H = 1.7, E = 140, c = document.createElement('canvas'); c.width = W * E; c.height = H * E; const k = c.getContext('2d')!; k.scale(E, E); k.translate(W / 2, H / 2)
+  const dibuja = (tinta: string) => {
+    k.fillStyle = tinta; k.font = '400 0.5px "Trebuchet MS", "Segoe UI", Arial, sans-serif'; k.textBaseline = 'middle'
+    const texto = (t: string, a: number, b: number) => { const l = [...t], w = l.map(q => k.measureText(q).width), e = (b - a - w.reduce((m, q) => m + q, 0)) / (l.length - 1); let x = a; l.forEach((q, i) => { k.fillText(q, x, 0); x += w[i] + e }) }
+    texto('UNIVERSIDAD DE', -7.05, -1.05); texto('MONTEMORELOS', 1.1, 7.05)
+    const flama = (d: string) => k.fill(new Path2D(d))
+    flama('M-.02 -.8 C.12 -.5 -.12 -.3 -.16 -.08 C-.19 .1 -.1 .24 .02 .33 C-.26 .28 -.42 .08 -.36 -.14 C-.3 -.38 -.02 -.5 -.02 -.8 Z')
+    flama('M.12 -.55 C.24 -.34 .08 -.2 .02 -.02 C-.03 .12 0 .24 .06 .32 C-.1 .22 -.15 .06 -.1 -.08 C-.04 -.24 .13 -.34 .12 -.55 Z')
+    flama('M.33 -.28 C.42 -.02 .3 .2 .1 .3 C.06 .16 .1 .06 .18 -.03 C.26 -.11 .32 -.18 .33 -.28 Z')
+    flama('M0 .52 C-.2 .36 -.45 .33 -.66 .36 L-.8 .6 C-.5 .53 -.22 .55 0 .66 C.22 .55 .5 .53 .8 .6 L.66 .36 C.45 .33 .2 .36 0 .52 Z')
+  }
+  k.save(); k.translate(-0.05, 0.07); dibuja('rgba(24,12,60,.6)'); k.restore(); dibuja('#d6dbe8')
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 })); m.rotation.y = giro; m.position.copy(pos); return m
 }
 
 function letrero(texto: string, w: number, h: number, tinta: string, pos: THREE.Vector3, giro: number, sale: number) {
