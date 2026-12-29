@@ -37,8 +37,8 @@ function naranjas(n: number, radio: number, y: number) {
   return mergeGeometries(gs)!
 }
 
-export async function crearArboles(alturaEn: AlturaEn, banqueta: { x: number; z: number }[], despejado: (x: number, z: number) => boolean) {
-  const ab = await bin('arboles.bin'), [nb, nh] = new Uint32Array(ab, 0, 2), xy = new Int16Array(ab, 8, (nb + nh) * 2)
+export async function crearArboles(alturaEn: AlturaEn, despejado: (x: number, z: number) => boolean) {
+  const ab = await bin('arboles.bin'), [nb, nh] = new Uint32Array(ab, 0, 2), xy = new Int16Array(ab, 8, (nb + nh) * 2), altura = new Uint8Array(ab, 8 + (nb + nh) * 4, nb)
   const mat = parchar(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), {
     clave: 'arbol',
     vPars: 'attribute float aHoja; varying float vHoja;',
@@ -86,11 +86,6 @@ export async function crearArboles(alturaEn: AlturaEn, banqueta: { x: number; z:
     j([copa([[0, 2.2, 0, 1.6], [0.7, 1.9, 0.4, 1.15], [-0.6, 1.9, -0.5, 1.2], [0, 2.8, -0.1, 1.1]], 1, 4, 0.92), madera(1.2, 0.16), naranjas(22, 1.75, 2.1)]),
     copa([[0, 2.1, 0, 1.9]], 1, 5, 0.9), copa([[0, 2.0, 0, 2.0]], 0, 6, 0.9),
   ]
-  const calle = [
-    j([copa([[0, 4.7, 0, 1.8], [1.15, 4.2, 0.4, 1.2], [-1, 4.3, 0.7, 1.25], [0.1, 4.2, -1.15, 1.2], [0.4, 5.5, 0.3, 1.1]], 4, 7, 0.95), madera(3.6, 0.17, 9)]),
-    j([copa([[0, 4.7, 0, 1.9], [1.1, 4.2, 0.4, 1.3], [-0.9, 4.3, 0.7, 1.35], [0.1, 4.2, -1.1, 1.3]], 1, 7, 0.95), madera(3.6, 0.2)]),
-    j([copa([[0, 4.5, 0, 2.3]], 1, 8, 0.95), madera(3.0, 0.2, 4)]), copa([[0, 4.4, 0, 2.3]], 0, 9, 0.95),
-  ]
   const alcance = lowPower ? [0, 120, 700, 3200] : [60, 360, 1500, 8000]
   const niveles = (gs: THREE.BufferGeometry[]) => gs.map((geo, i) => ({ geo, hasta: alcance[i], sombra: !lowPower && i < 3 }))
 
@@ -98,11 +93,15 @@ export async function crearArboles(alturaEn: AlturaEn, banqueta: { x: number; z:
   const punto = (x: number, z: number, y: number, a: number, b: number, hs: number[]): Punto => {
     const s = a + rand() * (b - a); return { x, y: y + alturaEn(x, z), z, giro: rand() * 6.283, sx: s, sy: s * (0.88 + rand() * 0.3), sz: s, color: tono(hs) }
   }
-  const pb: Punto[] = [], ph: Punto[] = []
-  for (let t = 0; t < nb; t++) if (!despejado(xy[t * 2] / 4, xy[t * 2 + 1] / 4)) pb.push(punto(xy[t * 2] / 4, xy[t * 2 + 1] / 4, -0.2, 0.7, 1.45, [0x5f7d3a, 0x4f6e33, 0x6f8642, 0x7c8a4a, 0x55743f]))
+  // árboles medidos: cada uno con su altura del mapa de copas (la malla base mide 7.4 m); el ancho y el tono son ilustrativos
+  const tonos = [0x5f7d3a, 0x4f6e33, 0x6f8642, 0x7c8a4a, 0x55743f], pb: Punto[] = [], ph: Punto[] = []
+  for (let t = 0; t < nb; t++) {
+    const x = xy[t * 2] / 4, z = xy[t * 2 + 1] / 4; if (despejado(x, z)) continue
+    const p = punto(x, z, -0.2, 1, 1, tonos), s = altura[t] / 5 / 7.4
+    p.sy = s; p.sx = p.sz = Math.max(0.45, s ** 0.8 * (0.85 + rand() * 0.3)); pb.push(p)
+  }
   for (let t = nb; t < nb + nh; t++) ph.push(punto(xy[t * 2] / 4, xy[t * 2 + 1] / 4, -0.15, 0.9, 1.15, [0x3f7030, 0x4a7a34, 0x397036]))
-  const pc = banqueta.map(p => punto(p.x, p.z, 0.1, 0.72, 1.2, [0x5f8a3c, 0x4e7a34, 0x7a9446, 0x5a8040, 0x6b8f3e, 0x56783a, 0x6f8a48, 0x4a7238, 0x648c44, 0x9a7fc0]))
-  const mosaicos = [new Mosaico(pb, niveles(bosque), mat), new Mosaico(ph, niveles(naranjo), mat), new Mosaico(pc, niveles(calle), mat)]
+  const mosaicos = [new Mosaico(pb, niveles(bosque), mat), new Mosaico(ph, niveles(naranjo), mat)]
   const grupo = new THREE.Group(); mosaicos.forEach(m => grupo.add(m.grupo))
   return { grupo, mosaicos }
 }

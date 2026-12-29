@@ -32,6 +32,9 @@ PY
 # 3. Escena Three.js: terreno, suelo, edificios, calles y árboles.
 #    Las alturas salen del GeoTIFF que exporta earth_engine_alturas.js (Google Open Buildings 2.5D, 2023).
 python3 make_scene.py ../work/raw "$DEM" ../web/public/escena "$ALTURAS"
+# 3b. Árboles medidos (mapa de copas de Meta y WRI, lee por ventanas de S3) y uso de cada edificio.
+python3 make_arboles.py ../work/raw ../web/public/escena
+python3 make_usos.py ../work/raw ../web/public/escena
 
 # 4. Lugares marcados y capa Ciudad viva (Overture Places)
 python3 pick_places.py ../work/raw/ov_place.geojson ../work/raw/building.geojson ../web/public/escena/lugares.json

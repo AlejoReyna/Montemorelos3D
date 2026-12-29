@@ -2,7 +2,7 @@
 
 Esta primera versión no incluye modelos `.glb`. El [estándar de México 3D](https://github.com/CoyStan/mexico-3d/blob/main/spec/LANDMARK_SPEC.md) pide la altura real de cada monumento (`height_m`) con una fuente publicada (`height_source`), y no encontramos mediciones abiertas para los lugares de Montemorelos. Un modelo con alturas inventadas no cumpliría el estándar.
 
-Por ahora el visor marca estos lugares como puntos, con la ubicación de Overture Places 2026-12-16.0 (confianza de 0.8 o más). Los dos museos van en el centro de su edificio en OpenStreetMap:
+La parroquia, la fuente de la plaza, el museo Valle del Pilón y el Ecoparque se dibujan en el visor como modelos aproximados (`web/src/`), que no pretenden cumplir ese estándar. Por ahora el visor marca estos lugares como puntos, con la ubicación de Overture Places 2026-12-16.0 (confianza de 0.8 o más). Los dos museos van en el centro de su edificio en OpenStreetMap:
 
 | Lugar | Longitud | Latitud | Confianza |
 | --- | --- | --- | --- |

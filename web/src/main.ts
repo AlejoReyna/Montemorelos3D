@@ -9,6 +9,8 @@ import { controlHora } from './hora'
 import { GRUPO, pictograma } from './iconos'
 import { Rejilla } from './instancias'
 import { fuente, materialesMonumento, templo } from './monumentos'
+import { museo, MUSEO } from './museo'
+import { ecoparque, HUELLAS_FALSAS, sinArboles } from './ecoparque'
 import { cargarRelieve, crearSuelo, hornearHuellas } from './suelo'
 import './style.css'
 
@@ -79,6 +81,21 @@ async function main() {
     }
     monumentos.add(t); t.updateMatrixWorld(); torre = t.localToWorld(new THREE.Vector3(-5.2, 34, 17.6)) // punta de la torre
   }
+  // El museo va sobre su huella, con la terraza al ras del punto más alto del terreno que ocupa
+  const sitioMuseo = lugarEn('Museo Valle del Pilón')
+  if (sitioMuseo) {
+    const [x, z] = sitioMuseo, g = museo(mats), co = Math.cos(MUSEO.rumbo), si = Math.sin(MUSEO.rumbo)
+    let piso = -Infinity
+    for (const u of [-0.5, 0, 0.5]) for (const v of [-0.5, 0, 0.5]) { const a = u * MUSEO.ancho, b = v * MUSEO.fondo; piso = Math.max(piso, heightAt(x + a * co + b * si, z - a * si + b * co)) }
+    g.position.set(x, piso + 0.55, z); g.rotation.y = MUSEO.rumbo; monumentos.add(g)
+    for (let b = 0; b < ed.n; b++) if (Math.hypot(ed.centros[b * 2] - x, ed.centros[b * 2 + 1] - z) < 8) ocultos.add(b)
+  }
+  // En el Ecoparque varias canchas y plazas venían como edificios: se quitan y se dibuja el trazo tomado de las fotos aéreas
+  const parque = ecoparque(meta, heightAt); monumentos.add(parque.grupo)
+  for (let b = 0; b < ed.n; b++) {
+    const x = ed.centros[b * 2], z = ed.centros[b * 2 + 1], [x0, z0, x1, z1] = ed.cajas.subarray(b * 4, b * 4 + 4)
+    if (HUELLAS_FALSAS.some(p => p[0] > x0 && p[0] < x1 && p[1] > z0 && p[1] < z1 && Math.hypot(p[0] - x, p[1] - z) < 14)) { ocultos.add(b); ed.cajas.set([0, 0, -9, -9], b * 4) } // sin caja no estorba al caminar
+  }
   scene.add(monumentos)
   const edificios = await crearEdificios(ed, calleCerca, comercioCerca, ocultos)
   scene.add(edificios.grupo)
@@ -88,13 +105,18 @@ async function main() {
   const huellas = hornearHuellas(renderer, edificios.techos, zona)
   const [suelo, red] = await Promise.all([crearSuelo(meta, entorno, H, zona, huellas), crearCalles(lineas, heightAt, habitado)])
   scene.add(suelo.grupo, ...red.calles, red.agua)
-  await avance(0.8, 'Plantando naranjos')
-  const libre = new Rejilla(X0, Z0, X1, Z1, 2)
+  await avance(0.8, 'Plantando árboles')
+  const libre = new Rejilla(X0, Z0, X1, Z1, 2) // dónde hay edificios cerca del centro, para saber qué nombres tapan
   for (let b = 0; b < ed.n; b++) {
     const [x0, z0, x1, z1] = ed.cajas.subarray(b * 4, b * 4 + 4); if (Math.hypot(x0, z0) > 2600) continue
     for (let x = x0; x <= x1 + 2; x += 2) for (let z = z0; z <= z1 + 2; z += 2) libre.marcar(Math.min(x, x1), Math.min(z, z1), 0.8)
   }
-  const arboles = await crearArboles(heightAt, red.arbolitos.filter(p => !libre.en(p.x, p.z)), (x, z) => !!plaza && Math.hypot(x - plaza[0], z - plaza[1]) < 14)
+  const enTerraza = (x: number, z: number) => {
+    if (!sitioMuseo) return false
+    const dx = x - sitioMuseo[0], dz = z - sitioMuseo[1], co = Math.cos(MUSEO.rumbo), si = Math.sin(MUSEO.rumbo), u = dx * co - dz * si, v = dx * si + dz * co
+    return Math.abs(u) < MUSEO.ancho / 2 + 2 && v > -MUSEO.fondo / 2 - 4 && v < MUSEO.fondo / 2 + MUSEO.terraza + 2
+  }
+  const arboles = await crearArboles(heightAt, (x, z) => (!!plaza && Math.hypot(x - plaza[0], z - plaza[1]) < 14) || enTerraza(x, z) || sinArboles(x, z))
   scene.add(arboles.grupo)
 
   // ---------- Etiquetas ----------
@@ -194,6 +216,7 @@ async function main() {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2()
   const apuntar = (e: PointerEvent) => { ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera) }
   const FUENTES = ['Microsoft ML Buildings', 'Google Open Buildings', 'OpenStreetMap']
+  const USOS = ['', 'Tienda', 'Escuela', 'Salud', 'Templo', 'Templo', 'Gobierno o cultura']
   const fichaNegocio = (l: CiudadViva['lugares'][number], x: number, y: number) => showInfo(l[0], [l[2], ...(l[6] ? [l[6]] : []), `Overture Places, confianza ${Math.round(l[5] * 100)} %`], x, y)
   let downAt = { x: 0, y: 0, t: 0 }
   canvas.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; hideInfo() })
@@ -214,7 +237,8 @@ async function main() {
     if (!dueno) return showInfo(hit.object.parent?.name || 'Monumento', ['Modelo aproximado hecho a mano, sin medidas publicadas.'], e.clientX, e.clientY)
     const b = dueno[hit.faceIndex], h = ed.alto[b] / 10
     const linea = ed.est[b] === 0 ? `Altura publicada: ${h} m` : ed.est[b] === 1 ? `Altura estimada por pisos: ${h} m` : ed.est[b] === 3 ? `Altura de Google Open Buildings 2.5D: ${h} m` : 'Altura supuesta: 1 piso (3 m)'
-    showInfo('Edificio', [linea, `Huella: ${FUENTES[ed.fuente[b]]}`], e.clientX, e.clientY)
+    const uso = USOS[ed.uso[b]]
+    showInfo(uso || 'Edificio', [linea, `Huella: ${FUENTES[ed.fuente[b]]}`, ...(uso ? ['Uso según OpenStreetMap u Overture. La fachada es ilustrativa.'] : [])], e.clientX, e.clientY)
   })
 
   // ---------- Capas ----------
@@ -234,7 +258,7 @@ async function main() {
   // ---------- Hora ----------
   const hora = controlHora(meta.origen[1], meta.origen[0], (_, alt, az) => {
     const luces = cielo.aplicar(alt, az)
-    mats.vitral.emissiveIntensity = luces * 1.1
+    mats.vitral.emissiveIntensity = luces * 1.1; parque.iluminar(luces)
     document.body.classList.toggle('noche', luces > 0.5)
   })
   const qh = params.get('hora')?.match(/^(\d{1,2}):?(\d{2})?$/)

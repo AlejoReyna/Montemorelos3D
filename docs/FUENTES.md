@@ -14,6 +14,7 @@ Datos descargados el 22 de diciembre de 2026 para el rectángulo `-99.90,25.12,-
 | Ríos y cuerpos de agua | Overture Maps, tema base/water (OpenStreetMap) | release 2026-12-16.0 | ODbL 1.0 |
 | Lugares y Ciudad viva | Overture Maps, tema places (Overture y Meta) | release 2026-12-16.0 | CDLA Permissive 2.0 |
 | Cobertura de suelo | Overture Maps, tema base/land_cover (derivado de ESA WorldCover) | release 2026-12-16.0 | CC BY 4.0 (ESA WorldCover) vía Overture |
+| Árboles | Mapa de altura de copas de Meta y World Resources Institute (CHMv2), cerca de 1 m, bucket público `dataforgood-fb-data` | v2 | CC BY 4.0 |
 | Relieve | Copernicus DEM GLO-30, carta N25 W100, bucket público `copernicus-dem-30m` de AWS Open Data | GLO-30 | Licencia Copernicus DEM |
 | Relieve de la sierra (50 km alrededor) | Copernicus DEM GLO-90, bucket público `copernicus-dem-90m` de AWS Open Data | GLO-90 | Licencia Copernicus DEM |
 | Color del suelo | Sentinel-2 L2A, color real a 10 m, bucket público `sentinel-cogs` de AWS Open Data | escena `S2B_14RMN_20260826_0_L2A` | Datos Copernicus Sentinel, uso libre con crédito |
@@ -33,6 +34,8 @@ Créditos de las imágenes: contiene datos modificados de Copernicus Sentinel 20
 - Elevación en el rectángulo: de 356 a 562 m, promedio 431 m (modelo de superficie, geoide EGM2008).
 - 30,980 edificios con altura de Google Open Buildings 2.5D: mediana 4.0 m, percentil 90 5.6 m, máximo 32.1 m. Cada edificio toma el percentil 80 de los píxeles de su huella con presencia de 0.3 o más.
 - Ciudad viva: 1,718 de los 2,393 lugares de Overture Places (los que tienen nombre, categoría y confianza de 0.5 o más). Se quitaron 5 que solo traían el centro genérico del municipio como ubicación, y 16 se movieron al edificio de OpenStreetMap con su mismo nombre, a 100 m o menos (`pipeline/etiquetas.py`).
+- 148,379 árboles medidos: cada uno es una cima del mapa de copas de 3 m o más (mediana 5 m). En zonas pobladas y parques entran todas; en monte abierto, 1 de cada 10 para que el visor siga ligero (`pipeline/make_arboles.py`). Otros 32,850 son hileras ilustrativas dentro de las huertas.
+- Uso conocido de edificios: 36 tiendas grandes, 170 de escuela, 28 de salud, 41 templos y 16 de gobierno o cultura (`pipeline/make_usos.py`, con OpenStreetMap y Overture Places).
 - Detalle por capa en `conteos.json`.
 
 ## Limitaciones de cobertura
@@ -41,8 +44,11 @@ Créditos de las imágenes: contiene datos modificados de Copernicus Sentinel 20
 - **Huellas:** casi todas vienen de modelos de aprendizaje automático (Microsoft y Google). Puede haber huellas faltantes (sobre todo construcciones posteriores a 2023), casas unidas en un solo bloque o techos de lámina tomados como edificio. Revisa unas cuadras que conozcas.
 - **Relieve:** Copernicus GLO-30 es un modelo de superficie con celdas de unos 30 m. Incluye árboles y construcciones, y no sirve para ver el detalle de una calle.
 - **Lugares:** la confianza de Overture Places varía. Los siete lugares con etiqueta tienen 0.8 o más; Ciudad viva usa 0.5 o más. Puede haber negocios cerrados, repetidos con otro nombre o faltantes.
-- **Detalles ilustrativos:** la posición de cada árbol, las ventanas, puertas, pretiles y tinacos, los colores de fachada y techo y los árboles de banqueta no vienen de datos. En la zona urbana, la imagen de 10 m se mezcla con una textura de tierra y pasto.
+- **Detalles ilustrativos:** las hileras de las huertas, las ventanas, puertas, pretiles y tinacos y los colores de fachada y techo no vienen de datos. El uso de un edificio sí puede venir de datos, pero el dibujo de su fachada es ilustrativo. En la zona urbana, la imagen de 10 m se mezcla con una textura de tierra y pasto.
 - **Monumentos:** la fuente de la Plaza Zaragoza se modeló a partir de una fotografía y la parroquia es aproximada. Ninguna tiene medidas publicadas.
+- **Museo Valle del Pilón:** la planta sale de la huella de OpenStreetMap y del mapa de alturas; las alturas parciales, ventanas, arcos y escalinata se estimaron con fotografías que dio Alexis Reyna.
+- **Ecoparque El Pilón:** andador, canchas, plazas y explanada se midieron sobre fotografías aéreas llevadas al plano, con un error probable de unos metros. Quince huellas que venían como edificios eran canchas, plazas, gradas o techos y se quitaron de la vista. Son estimados el paseo entre la entrada y el andador, el extremo noreste y los juegos infantiles. Las fotografías se usaron solo como referencia y no están en el repositorio.
+- **Árboles:** el mapa de copas no es un censo: dos árboles pegados pueden salir como uno y no distingue especies.
 - **Rectángulo:** fuera del rectángulo solo hay relieve y color de satélite, sin calles ni edificios; el municipio es mucho más grande que el área cubierta.
 
 ## Problemas con las fuentes abiertas

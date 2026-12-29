@@ -8,8 +8,9 @@ import { mulberry } from './comun'
 export const CELDA = {
   liso: 0, corrediza: 1, reja: 2, moldura: 3, bano: 4, madera: 5, herreria: 6, porton: 7,
   cortina: 8, aparador: 9, oficina: 10, vanos: 11, lamina: 12, portonNave: 13, ventila: 14, lobby: 15,
+  franja: 16, accesoTienda: 17, aula: 18, vitral: 19, portada: 20, clinica: 21, arco: 22, balcon: 23,
 } as const
-const N = 16
+const N = 24
 
 export function texturasFachada(lado: number) {
   const color = new Uint8Array(lado * lado * 4 * N), datos = new Uint8Array(lado * lado * 4 * N)
@@ -119,6 +120,36 @@ export function texturasFachada(lado: number) {
   }
   pintar[CELDA.ventila] = () => { costillas(); vidrio(0.2, 1.5, 2.8, 0.8, 190); for (const x of [0.9, 1.6, 2.3]) literal(x - 0.03, 1.5, 0.06, 0.8, '#d0d4d6'); marco(0.2, 1.5, 2.8, 0.8, 0.05, '#d0d4d6') }
   pintar[CELDA.lobby] = () => { vidrio(0.1, 0.1, 3.0, 2.5, 255); for (const x of [1.1, 2.1]) literal(x - 0.03, 0.1, 0.06, 2.5, '#d9dcdc', 100); marco(0.1, 0.1, 3.0, 2.5, 0.06, '#d9dcdc'); relieve(0, 2.75, 3.2, 0.3, 0.4) }
+
+  // Usos especiales: tienda grande, escuela, templo, salud y gobierno
+  const arcoEn = (g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, f: string | CanvasGradient) => {
+    g.fillStyle = f; g.beginPath(); g.moveTo(X(x), Y(y)); g.lineTo(X(x), Y(y + h - w / 2)); g.arc(X(x + w / 2), Y(y + h - w / 2), X(w / 2), Math.PI, 0); g.lineTo(X(x + w), Y(y)); g.closePath(); g.fill()
+  }
+  const arcada = (x: number, y: number, w: number, h: number, f: string | CanvasGradient, luz = 0, rug = 200) => { arcoEn(C, x, y, w, h, f); arcoEn(M, x, y, w, h, '#000'); arcoEn(D, x, y, w, h, `rgb(${luz},${rug},0)`) }
+  pintar[CELDA.franja] = () => { acento(0, 1.55, 3.2, 1.05, '#f4f4f4', 140); caja(C, 0, 1.5, 3.2, 0.06, 'rgba(0,0,0,0.25)'); relieve(0, 1.5, 3.2, 0.25, 0.3) }
+  pintar[CELDA.accesoTienda] = () => {
+    vidrio(0.1, 0, 3.0, 2.3, 255); for (const x of [0.85, 1.6, 2.35]) literal(x - 0.03, 0, 0.06, 2.3, '#d9dcdc', 100)
+    marco(0.1, 0, 3.0, 2.3, 0.06, '#d9dcdc'); acento(0, 2.4, 3.2, 0.5, '#f4f4f4', 140); relieve(0, 2.4, 3.2, 0.4, 0.55)
+  }
+  pintar[CELDA.aula] = () => {
+    acento(0, 0, 3.2, 0.95, '#e2e2e2', 210); ventana(0.25, 1.15, 2.7, 1.2, 4, '#e6e6e2'); barrotes(0.25, 1.15, 2.7, 1.2, 0.3, '#d2d4d2'); repisa(0.15, 1.13, 2.9)
+  }
+  pintar[CELDA.vitral] = () => {
+    arcada(1.05, 0.7, 1.1, 2.1, '#ded6c4'); const v = C.createLinearGradient(0, Y(2.6), 0, Y(0.8))
+    v.addColorStop(0, '#3b5f8a'); v.addColorStop(0.35, '#8a4a3a'); v.addColorStop(0.6, '#b08a3c'); v.addColorStop(1, '#2f5a52'); arcada(1.17, 0.82, 0.86, 1.84, v, 235, 40)
+    literal(1.58, 0.82, 0.04, 1.8, '#4a443c'); literal(1.17, 1.6, 0.86, 0.04, '#4a443c')
+  }
+  pintar[CELDA.portada] = () => {
+    arcada(0.55, 0, 2.1, 2.9, '#ded6c4'); const w = C.createLinearGradient(X(0.8), 0, X(2.4), 0)
+    w.addColorStop(0, '#4b2c1b'); w.addColorStop(0.5, '#7a4a2b'); w.addColorStop(1, '#4f2f1d'); arcada(0.8, 0, 1.6, 2.6, w, 0, 150)
+    literal(1.585, 0, 0.03, 2.55, '#2a1710'); for (const y of [0.25, 1.05]) for (const x of [0.92, 1.72]) caja(C, x, y, 0.56, 0.65, 'rgba(0,0,0,0.28)')
+  }
+  pintar[CELDA.clinica] = () => { ventana(0.3, 1.0, 2.6, 1.25, 3, '#f0f2f2'); acento(0, 0.62, 3.2, 0.14, '#f0f0f0', 150); repisa(0.2, 0.98, 2.8) }
+  pintar[CELDA.arco] = () => { arcada(0.35, 0, 2.5, 2.85, '#e6dcc6'); arcada(0.55, 0, 2.1, 2.62, '#3a352f', 70); caja(C, 0.55, 0, 2.1, 0.2, 'rgba(180,170,150,0.35)') }
+  pintar[CELDA.balcon] = () => {
+    caja(C, 0.85, 0.2, 1.5, 2.4, '#ffffff'); ventana(1.0, 0.25, 1.2, 2.15, 2, '#5b4030'); barrotes(0.8, 0.25, 1.6, 0.85, 0.13, '#23272b')
+    caja(C, 0.7, 2.55, 1.8, 0.12, '#fff'); relieve(0.7, 2.55, 1.8, 0.22, 0.4); repisa(0.7, 0.22, 1.8)
+  }
 
   for (let k = 0; k < N; k++) {
     muro(); pintar[k]()

@@ -76,7 +76,7 @@ class Cinta {
 
 export async function crearCalles(lineas: Linea[], alturaEn: AlturaEn, habitado: Rejilla) {
   const via = new Cinta(), banqueta = new Cinta(), agua = new Cinta()
-  const anclas: Ancla[] = [], arbolitos: { x: number; z: number }[] = []
+  const anclas: Ancla[] = []
   for (const l of lineas) {
     const k = l.tipo, w = ANCHO[k] / 2
     if (k >= 8) { agua.tira(l.pts, w, 0.25, k, alturaEn, false); continue }
@@ -92,12 +92,6 @@ export async function crearCalles(lineas: Linea[], alturaEn: AlturaEn, habitado:
     for (let s = 1; s < l.pts.length; s++) {
       const [ax, az] = l.pts[s - 1], [x, z] = l.pts[s], seg = Math.hypot(x - ax, z - az) || 1, dx = (x - ax) / seg, dz = (z - az) / seg
       run += seg
-      if ((k === 2 || k === 3) && Math.hypot(x, z) < 2200 && Math.floor(run / 14) !== Math.floor((run - seg) / 14)) {
-        for (const lado of [-1, 1]) {
-          const r = Math.sin(x * 12.9898 + z * 78.233 + lado) * 43758.5453
-          if (r - Math.floor(r) < 0.42) arbolitos.push({ x: x + lado * dz * (w + 1.5), z: z - lado * dx * (w + 1.5) })
-        }
-      }
       if (k <= 4 && l.nombre && run - ultimo > 260 && run > 45) { anclas.push({ name: l.nombre, x, y: alturaEn(x, z) + 1.5, z, dx, dz }); ultimo = run }
     }
   }
@@ -184,5 +178,5 @@ export async function crearCalles(lineas: Linea[], alturaEn: AlturaEn, habitado:
   })
   const mVia = via.malla(matVia), mBanqueta = banqueta.malla(matBanqueta), mAgua = agua.malla(matAgua)
   mBanqueta.renderOrder = 1; mVia.renderOrder = 2; mAgua.renderOrder = 1
-  return { calles: [mBanqueta, mVia], agua: mAgua, anclas, arbolitos }
+  return { calles: [mBanqueta, mVia], agua: mAgua, anclas }
 }
