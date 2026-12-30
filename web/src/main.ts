@@ -14,7 +14,7 @@ import { mirador } from './mirador'
 import './style.css'
 
 type Lugar = { nombre: string; corto: string; lng: number; lat: number; confianza: number; fuente: string }
-type CiudadViva = { grupos: { clave: string; nombre: string; color: string }[]; lugares: [string, number, string, number, number, number, string][] }
+type CiudadViva = { grupos: { clave: string; nombre: string; color: string }[]; lugares: [string, number, string, number, number, number, string, string?][] }
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!
 const $$ = <T extends Element = HTMLElement>(s: string) => document.querySelectorAll<T>(s)
@@ -197,7 +197,7 @@ async function main() {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2()
   const apuntar = (e: PointerEvent) => { ndc.set((e.clientX / window.innerWidth) * 2 - 1, -(e.clientY / window.innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera) }
   const FUENTES = ['Microsoft ML Buildings', 'Google Open Buildings', 'OpenStreetMap']
-  const fichaNegocio = (l: CiudadViva['lugares'][number], x: number, y: number) => showInfo(l[0], [l[2], ...(l[6] ? [l[6]] : []), `Overture Places, confianza ${Math.round(l[5] * 100)} %`], x, y)
+  const fichaNegocio = (l: CiudadViva['lugares'][number], x: number, y: number) => showInfo(l[0], [l[2], ...(l[6] ? [l[6]] : []), l[7] || `Overture Places, confianza ${Math.round(l[5] * 100)} %`], x, y)
   let downAt = { x: 0, y: 0, t: 0 }
   canvas.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; hideInfo() })
   canvas.addEventListener('pointerup', e => {

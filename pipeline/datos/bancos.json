@@ -1,0 +1,85 @@
+{
+  "fuente": "Verificado en directorios oficiales (Banco del Bienestar, HSBC, Santander, Banamex, Scotiabank, Coppel, Compartamos) y Google Maps, diciembre 2026",
+  "bancos": [
+    {
+      "nombre": "BBVA México",
+      "categoria": "Sucursal bancaria",
+      "direccion": "Cuauhtémoc 502 esq. 5 de Mayo 202 Sur, Centro",
+      "lng": -99.827636,
+      "lat": 25.189797,
+      "fuente": "Sucursal verificada (Google Maps / BBVA)"
+    },
+    {
+      "nombre": "Banorte Montemorelos",
+      "categoria": "Sucursal bancaria",
+      "direccion": "Ignacio Zaragoza esq. Miguel Hidalgo S/N, Centro",
+      "lng": -99.826653,
+      "lat": 25.18881,
+      "fuente": "Sucursal 61 verificada (Google Maps / Banorte)"
+    },
+    {
+      "nombre": "Banamex Montemorelos",
+      "categoria": "Sucursal bancaria",
+      "direccion": "Ignacio Zaragoza S/N (entre Colón e Hidalgo), Centro",
+      "lng": -99.825739,
+      "lat": 25.188789,
+      "fuente": "Sucursal verificada (Google Maps / Banamex)"
+    },
+    {
+      "nombre": "Banco Santander",
+      "categoria": "Sucursal bancaria",
+      "direccion": "Ignacio Zaragoza 511 Oriente, Centro",
+      "lng": -99.827181,
+      "lat": 25.188912,
+      "fuente": "Sucursal verificada (Google Maps / Santander)"
+    },
+    {
+      "nombre": "Banca Afirme",
+      "categoria": "Sucursal bancaria",
+      "direccion": "Simón Bolívar 101 esq. Colón, Centro",
+      "lng": -99.825787,
+      "lat": 25.190658,
+      "fuente": "Sucursal verificada (Google Maps / Afirme)"
+    },
+    {
+      "nombre": "Scotiabank Montemorelos",
+      "categoria": "Sucursal bancaria",
+      "direccion": "Carretera Nacional 16 esq. Av. Libertad, Barrio de Zaragoza",
+      "lng": -99.845623,
+      "lat": 25.189911,
+      "fuente": "Sucursal verificada (Google Maps / Scotiabank)"
+    },
+    {
+      "nombre": "Banco Azteca",
+      "categoria": "Sucursal bancaria",
+      "direccion": "Av. Capitán Alonso de León S/N (interior Elektra)",
+      "lng": -99.839124,
+      "lat": 25.189672,
+      "fuente": "Sucursal verificada (Google Maps / Banco Azteca)"
+    },
+    {
+      "nombre": "BanCoppel Simón Bolívar",
+      "categoria": "Sucursal bancaria",
+      "direccion": "Av. Simón Bolívar 1201 esq. Libertad, Col. Mexiquito",
+      "lng": -99.819805,
+      "lat": 25.191065,
+      "fuente": "Sucursal verificada (Google Maps / Coppel)"
+    },
+    {
+      "nombre": "Banco del Bienestar",
+      "categoria": "Sucursal bancaria",
+      "direccion": "C. Eleuterio González S/N, Col. José María Morelos y Pavón",
+      "lng": -99.812266,
+      "lat": 25.19327,
+      "fuente": "Directorio oficial Banco del Bienestar (Suc. 1343)"
+    },
+    {
+      "nombre": "Compartamos Banco",
+      "categoria": "Oficina bancaria (sin ventanilla)",
+      "direccion": "Av. Capitán Alonso de León y Gorostiza Local 1, Barrio Zaragoza",
+      "lng": -99.835007,
+      "lat": 25.187832,
+      "fuente": "Oficina de servicio verificada (Compartamos / Google Maps)"
+    }
+  ]
+}

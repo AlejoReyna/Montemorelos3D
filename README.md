@@ -13,7 +13,7 @@ Visor: https://alejoreyna.github.io/Montemorelos3D/
 - **Mirador del Monumento a Morelos:** la estatua, su plaza, la escalinata, la capilla y la cruz de la Loma de la Cruz, hechas con código a partir de fotografías, con los faroles prendidos de noche. Ahí el relieve es más fino que en el resto del mapa.
 - **Suelo, relieve y sierra:** color real de Sentinel-2 a 10 m sobre el relieve Copernicus GLO-30. Alrededor, 50 km de la Sierra Madre Oriental con Copernicus GLO-90. En la zona urbana el detalle fino de tierra y pasto es ilustrativo.
 - **Hora del sol:** la naranja recorre el cielo de hoy en Montemorelos y pone la luz de esa hora. De noche se prenden las ventanas y las calles.
-- **Negocios:** 1,723 negocios y lugares de Overture Places en 9 grupos (comida, tiendas, salud, escuelas, servicios, hospedaje, templos y cultura, deporte y gobierno), con filtros y ficha al tocarlos.
+- **Negocios:** 1,722 negocios y lugares en 10 grupos (comida, tiendas, salud, escuelas, servicios, hospedaje, templos y cultura, deporte, gobierno y bancos verificados), con filtros y ficha al tocarlos.
 - **Navegación:** buscador de calles y lugares, recorridos por el centro, parques y museos, y monumentos, modo a pie que no atraviesa los muros y enlace para compartir la vista (`?v=`, `?hora=`, `?calle=`, `?recorrido=`).
 - **Monumentos:** la fuente de la Plaza Zaragoza (hecha a partir de una fotografía) y la Parroquia de San Mateo son modelos aproximados sin medidas publicadas.
 
