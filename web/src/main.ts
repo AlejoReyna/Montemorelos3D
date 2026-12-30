@@ -9,6 +9,7 @@ import { controlHora } from './hora'
 import { GRUPO, pictograma } from './iconos'
 import { Rejilla } from './instancias'
 import { fuente, materialesMonumento, templo } from './monumentos'
+import { crearNegocios } from './negocios'
 import { cargarRelieve, crearSuelo, hornearHuellas } from './suelo'
 import { mirador } from './mirador'
 import './style.css'
@@ -82,12 +83,16 @@ async function main() {
     monumentos.add(t); t.updateMatrixWorld(); torre = t.localToWorld(new THREE.Vector3(-5.2, 34, 17.6)) // punta de la torre
   }
   scene.add(monumentos)
-  const edificios = await crearEdificios(ed, calleCerca, comercioCerca, ocultos)
+  const puntoDe = (nombre: string) => { const l = cv.lugares.filter(q => q[0] === nombre).sort((p, q) => q[5] - p[5])[0]; return l ? toXZ(l[3], l[4]) : null }
+  const negocios = await crearNegocios(ed, { cine: puntoDe('Cinépolis Paseo Fundadores'), bodega: puntoDe('Bodega Aurrera') }, heightAt)
+  for (const b of negocios.ocultos) ocultos.add(b)
+  scene.add(negocios.grupo)
+  const edificios = await crearEdificios(ed, calleCerca, comercioCerca, ocultos, negocios.locales)
   scene.add(edificios.grupo)
 
   await avance(0.6, 'Trazando calles y huertas')
   const zona = new THREE.Vector4(-4000, -3500, 7000, 7000)
-  const huellas = hornearHuellas(renderer, edificios.techos, zona)
+  const huellas = hornearHuellas(renderer, [edificios.techos, negocios.grupo], zona)
   const [suelo, red] = await Promise.all([crearSuelo(meta, entorno, H, zona, huellas), crearCalles(lineas, heightAt, habitado)])
   scene.add(suelo.grupo, ...red.calles, red.agua)
   await avance(0.8, 'Plantando naranjos')
@@ -101,13 +106,21 @@ async function main() {
 
   // ---------- Etiquetas ----------
   const labelLayer = $('#labels'), streetLayer = $('#streets')
-  const labels = lugares.map(l => {
-    const [x, z] = toXZ(l.lng, l.lat), el = document.createElement('button')
+  const letreros = [
+    ...lugares.map(l => {
+      const [x, z] = toXZ(l.lng, l.lat)
+      return { nombre: l.nombre, corto: l.corto, lineas: ['Lugar de Overture Places', `Confianza de la fuente: ${Math.round(l.confianza * 100)} %`], menor: ['Presidencia Municipal de Montemorelos', 'Parroquia San Mateo del Pilon'].includes(l.nombre),
+        pos: torre && l.nombre.startsWith('Parroquia') ? torre : new THREE.Vector3(x, heightAt(x, z) + 13, z) }
+    }),
+    ...negocios.lista.map(n => ({ ...n, menor: true })),
+  ]
+  const labels = letreros.map(l => {
+    const el = document.createElement('button')
     el.className = 'pin'; el.type = 'button'; el.innerHTML = '<span class="lbl"></span><span class="asta"></span>'
     el.querySelector('.lbl')!.textContent = l.corto
-    el.addEventListener('click', ev => { ev.stopPropagation(); showInfo(l.nombre, ['Lugar de Overture Places', `Confianza de la fuente: ${Math.round(l.confianza * 100)} %`], ev.clientX, ev.clientY) })
+    el.addEventListener('click', ev => { ev.stopPropagation(); showInfo(l.nombre, l.lineas, ev.clientX, ev.clientY) })
     labelLayer.append(el)
-    return { el, medio: l.corto.length * 4.2 + 12, menor: ['Presidencia Municipal de Montemorelos', 'Parroquia San Mateo del Pilon'].includes(l.nombre), pos: torre && l.nombre.startsWith('Parroquia') ? torre : new THREE.Vector3(x, heightAt(x, z) + 13, z), caja: null as number[] | null }
+    return { el, medio: l.corto.length * 4.2 + 12, menor: l.menor, pos: l.pos, caja: null as number[] | null }
   })
   labels[lugares.findIndex(l => l.nombre === 'Mirador Monumento a Morelos')]?.pos.copy(morelos.punta)
   const tmp = new THREE.Vector3(), pb = new THREE.Vector3()
@@ -210,7 +223,7 @@ async function main() {
     })
     if (mejor) return fichaNegocio((mejor as { l: CiudadViva['lugares'][number] }).l, e.clientX, e.clientY)
     apuntar(e)
-    const hit = ray.intersectObjects([...edificios.tocables, monumentos].filter(o => o.visible && o.parent?.visible), true)[0]
+    const hit = ray.intersectObjects([...edificios.tocables, monumentos, negocios.grupo].filter(o => o.visible && o.parent?.visible), true)[0]
     if (calle && (!hit || hit.distance > 120)) return caminarA(e)
     if (!hit || hit.faceIndex == null) return
     const dueno = hit.object.userData.dueno as Uint32Array | undefined
@@ -221,7 +234,7 @@ async function main() {
   })
 
   // ---------- Capas ----------
-  const grupos: Record<string, THREE.Object3D[]> = { edificios: [edificios.grupo], calles: red.calles, arboles: [arboles.grupo], monumentos: [monumentos] }
+  const grupos: Record<string, THREE.Object3D[]> = { edificios: [edificios.grupo, negocios.grupo], calles: red.calles, arboles: [arboles.grupo], monumentos: [monumentos] }
   $$<HTMLInputElement>('input[data-layer]').forEach(input => {
     const key = input.dataset.layer!
     if (key === 'sombras' && lowPower) { input.checked = false; cielo.sol.castShadow = false }
@@ -237,7 +250,7 @@ async function main() {
   // ---------- Hora ----------
   const hora = controlHora(meta.origen[1], meta.origen[0], (_, alt, az) => {
     const luces = cielo.aplicar(alt, az)
-    mats.vitral.emissiveIntensity = luces * 1.1
+    mats.vitral.emissiveIntensity = luces * 1.1; negocios.noche(luces)
     document.body.classList.toggle('noche', luces > 0.5)
   })
   const qh = params.get('hora')?.match(/^(\d{1,2}):?(\d{2})?$/)

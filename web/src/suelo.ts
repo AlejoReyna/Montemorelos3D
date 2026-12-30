@@ -20,7 +20,7 @@ export async function cargarRelieve(meta: Meta) {
 }
 
 /** Huellas de edificios vistas desde arriba y difuminadas: sombra de contacto (r) y densidad urbana. */
-export function hornearHuellas(renderer: THREE.WebGLRenderer, techos: THREE.Object3D, zona: THREE.Vector4) {
+export function hornearHuellas(renderer: THREE.WebGLRenderer, techos: THREE.Object3D[], zona: THREE.Vector4) {
   const [x0, z0, ancho, fondo] = zona.toArray()
   const lado = lowPower ? 2048 : 4096
   const rt = (n: number, mip = false) => new THREE.WebGLRenderTarget(n, n, {
@@ -31,12 +31,12 @@ export function hornearHuellas(renderer: THREE.WebGLRenderer, techos: THREE.Obje
   cam.position.set(0, 2000, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0); cam.updateMatrixWorld()
   const blanco = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false, toneMapped: false })
   const escena = new THREE.Scene(); escena.overrideMaterial = blanco; escena.background = new THREE.Color(0)
-  const padre = techos.parent; escena.add(techos)
+  const padres = techos.map(t => t.parent); escena.add(...techos)
   const huella = rt(lado, true)
   const antes = renderer.getRenderTarget(), tm = renderer.toneMapping, sombras = renderer.shadowMap.autoUpdate
   renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.autoUpdate = false
   renderer.setRenderTarget(huella); renderer.render(escena, cam)
-  padre?.add(techos)
+  techos.forEach((t, k) => padres[k]?.add(t))
 
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: { t: { value: null }, paso: { value: new THREE.Vector2() } },
