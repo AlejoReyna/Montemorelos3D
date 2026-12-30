@@ -21,3 +21,15 @@ Por ahora el visor marca estos lugares como puntos, con la ubicación de Overtur
 3. Por monumento, una carpeta `landmarks/<id>/` con `manifest.json` (esquema `landmark.schema.json`), `lod0.glb` de menos de 300 000 bytes y `lod1.glb`. Metros, +Y arriba, -Z al norte, base en y=0, atributos `NORMAL` y `_PANEL`, compresión Meshopt con `gltfpack`.
 
 Buenos candidatos para empezar: el kiosco de Plaza Zaragoza, la Parroquia San Mateo y el Cristo Gigante.
+
+## Monumento a Morelos
+
+El visor ya dibuja el mirador completo con código (`web/src/mirador.ts`), así que todavía no hay `.glb`. Las alturas publicadas que encontramos, el 29 de diciembre de 2026:
+
+| Dato | Valor | Fuente |
+| --- | --- | --- |
+| Escultura | 12 m | [Fermín Téllez, "Efrén Ordóñez" (2011)](http://fermintellez.blogspot.com/2011/08/efren-ordonez.html); la repite una [página de estudiantes de la UANE](https://montemorelosnuevoleo.wixsite.com/montemorelosnl/turismo-en-montemorelos) |
+| Monumento | 15 m | [MVS Noticias (2023)](https://mvsnoticias.com/nuevo-leon/2023/9/6/pasaporte-nuevo-leon-lugares-imprescindibles-de-la-ruta-por-montemorelos-605508.html) |
+| Autor e inauguración | Efrén Ordóñez, 22 de diciembre de 1969 | [Presentación sobre el mirador](https://prezi.com/i2tri0sixss0/mirador-del-monumento-a-morelos/) |
+
+Las dos alturas son compatibles: en las fotografías la base mide cerca de una cuarta parte de la figura, unos 3 m. Es una interpretación nuestra, no un dato publicado, y ninguna fuente es oficial. Para el estándar de México 3D conviene confirmarla con el municipio o con una medición.

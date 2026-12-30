@@ -3,6 +3,9 @@ import * as THREE from 'three'
 type Nivel = { geo: THREE.BufferGeometry; hasta: number; sombra?: boolean }
 export type Punto = { x: number; y: number; z: number; giro?: number; sx?: number; sy?: number; sz?: number; color?: THREE.Color }
 
+/** Zonas que ocupa un modelo hecho a mano: ahí no se plantan árboles. Cada modelo agrega la suya. */
+export const reservado: ((x: number, z: number) => boolean)[] = []
+
 /**
  * Instancias repartidas en cuadros con varios niveles de detalle. Cada cuadro muestra un solo nivel según
  * su distancia a la cámara, y Three.js descarta los que quedan fuera de vista.
@@ -16,6 +19,7 @@ export class Mosaico {
     this.hasta = niveles.map(n => n.hasta)
     const celdas = new Map<string, Punto[]>()
     for (const p of puntos) {
+      if (reservado.some(f => f(p.x, p.z))) continue
       const k = `${Math.floor(p.x / lado)},${Math.floor(p.z / lado)}`
       const c = celdas.get(k); if (c) c.push(p); else celdas.set(k, [p])
     }

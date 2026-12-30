@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { bin, json, parchar, texUrl, textura, type AlturaEn, type Meta } from './comun'
 import { Rejilla } from './instancias'
+import { sinBanqueta } from './loma'
 
 export type Linea = { tipo: number; nombre: string; pts: [number, number][] }
 export type Ancla = { name: string; x: number; y: number; z: number; dx: number; dz: number }
@@ -85,7 +86,7 @@ export async function crearCalles(lineas: Linea[], alturaEn: AlturaEn, habitado:
     if (k >= 1 && k <= 4) {
       let tramo: [number, number][] = []
       const cerrar = () => { if (tramo.length > 1) banqueta.tira(tramo, w + BANQUETA, 0.16, k, alturaEn, true); tramo = [] }
-      for (const p of l.pts) { if (habitado.en(p[0], p[1]) >= 3) tramo.push(p); else cerrar() }
+      for (const p of l.pts) { if (habitado.en(p[0], p[1]) >= 3 && !sinBanqueta(p[0], p[1])) tramo.push(p); else cerrar() }
       cerrar()
     }
     let run = 0, ultimo = -1e9

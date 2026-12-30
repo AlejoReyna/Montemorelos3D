@@ -1,5 +1,8 @@
 import * as THREE from 'three'
+import { crearLoma, faroles, type Loma } from './loma'
 import { bin, lowPower, parchar, textura, url, type AlturaEn, type Entorno, type Meta } from './comun'
+
+let loma: Loma | null = null // relieve fino del mirador; lo usan las alturas y la malla del suelo
 
 /** Relieve local: la altura sigue exactamente los triángulos de la malla para que las calles queden al ras. */
 export async function cargarRelieve(meta: Meta) {
@@ -12,7 +15,8 @@ export async function cargarRelieve(meta: Meta) {
     if (tx + tz <= 1) { const a = H(i, j); return a + tx * (b - a) + tz * (c - a) }
     const d = H(i + 1, j + 1); return d + (1 - tx) * (c - d) + (1 - tz) * (b - d)
   }
-  return { H, alturaEn }
+  loma = crearLoma(X0, Z0, alturaEn)
+  return { H, alturaEn: loma.alturaEn as AlturaEn }
 }
 
 /** Huellas de edificios vistas desde arriba y difuminadas: sombra de contacto (r) y densidad urbana. */
@@ -83,6 +87,7 @@ export async function crearSuelo(meta: Meta, entorno: Entorno, H: (i: number, j:
     pos.push(x, H(i, j), z); uv.push((x - X0) / (X1 - X0), 1 - (z - Z0) / (Z1 - Z0))
   }
   for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    if (loma?.cubre(i, j)) continue // ahí va el relieve fino del mirador
     const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1
     idx.push(a, c, b, b, c, d)
   }
@@ -97,9 +102,10 @@ export async function crearSuelo(meta: Meta, entorno: Entorno, H: (i: number, j:
     uniforms: {
       uZona: { value: zona }, uContacto: { value: huellas.contacto }, uDensidad: { value: huellas.densidad },
       uParques: { value: parques }, uSierra: { value: sierraCol }, uR: { value: R }, uExt: { value: new THREE.Vector4(X0, Z0, X1, Z1) },
-      uMapa,
+      uMapa, ...faroles,
     },
-    fPars: `uniform vec4 uZona, uExt; uniform sampler2D uContacto, uDensidad, uParques, uSierra; uniform float uR, uMapa; ${REALCE}`,
+    emisivo: /* glsl */`{ vec2 f = (vMundo.xz - uFarCaja.xy) / uFarCaja.zw; if (f.x > 0.0 && f.x < 1.0 && f.y > 0.0 && f.y < 1.0) totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.83, 0.6) * texture2D(uFarMapa, f).r * uNoche; }`,
+    fPars: `uniform sampler2D uFarMapa; uniform vec4 uFarCaja; uniform vec4 uZona, uExt; uniform sampler2D uContacto, uDensidad, uParques, uSierra; uniform float uR, uMapa; ${REALCE}`,
     color: /* glsl */`{
       vec2 wp = vMundo.xz;
       vec4 na = texture2D(uRuido, wp / 640.0), nb = texture2D(uRuido, wp / 83.0 + 0.37), nc = texture2D(uRuido, wp / 13.0);
@@ -122,6 +128,15 @@ export async function crearSuelo(meta: Meta, entorno: Entorno, H: (i: number, j:
       lote = mix(lote, campo, 0.22);
       vec3 col = mix(campo, lote, urbano);
 
+      // Loma de la Cruz, como en las fotos: pasto seco con matorral y tierra dorada donde el cerro está cortado
+      float loma = (1.0 - smoothstep(48.0, 96.0, length(wp - vec2(1640.0, -10.0)) + (nb.r - 0.5) * 34.0)) * (1.0 - uMapa);
+      if (loma > 0.0) {
+        vec3 seco = mix(vec3(0.33, 0.265, 0.15), vec3(0.50, 0.41, 0.235), nc.r * 0.55 + nb.g * 0.45);
+        seco = mix(seco, vec3(0.215, 0.245, 0.10), smoothstep(0.5, 0.72, nb.b * 0.6 + nc.g * 0.4));
+        vec3 corte = mix(vec3(0.55, 0.40, 0.215), vec3(0.70, 0.545, 0.33), nc.g * 0.6 + nb.r * 0.4);
+        col = mix(col, mix(seco, corte, 1.0 - smoothstep(10.0, 17.0, length(wp - vec2(1652.0, -12.0)) + (nc.r - 0.5) * 9.0)), loma * 0.88);
+      }
+
       float parque = texture2D(uParques, vMapUv).r * (1.0 - uMapa);
       vec3 cesped = mix(vec3(0.20, 0.33, 0.09), vec3(0.34, 0.45, 0.14), nb.r * 0.5 + nc.g * 0.5);
       col = mix(col, cesped, smoothstep(0.35, 0.65, parque + (nc.r - 0.5) * 0.25));
@@ -134,6 +149,17 @@ export async function crearSuelo(meta: Meta, entorno: Entorno, H: (i: number, j:
     }`,
   })
   const suelo = new THREE.Mesh(g, mat); suelo.receiveShadow = true; suelo.name = 'terreno'; grupo.add(suelo)
+  if (loma) {
+    const n = loma.n + 1, lp = new Float32Array(n * n * 3), lu = new Float32Array(n * n * 2), li: number[] = []
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = loma.x0 + i * loma.paso, z = loma.z0 + j * loma.paso, k = j * n + i
+      lp.set([x, loma.alturas[k], z], k * 3); lu.set([(x - X0) / (X1 - X0), 1 - (z - Z0) / (Z1 - Z0)], k * 2)
+      if (i < n - 1 && j < n - 1) li.push(k, k + n, k + 1, k + 1, k + n, k + n + 1)
+    }
+    const lg = new THREE.BufferGeometry()
+    lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lg.setAttribute('uv', new THREE.BufferAttribute(lu, 2)); lg.setIndex(li); lg.computeVertexNormals()
+    const fino = new THREE.Mesh(lg, mat); fino.receiveShadow = fino.castShadow = true; fino.name = 'loma del mirador'; grupo.add(fino)
+  }
 
   // Entorno: Sierra Madre Oriental y llanura, con la curvatura de la Tierra
   const N = entorno.sierra.n, alt = new Uint16Array(sierraAlt), paso = 2 * R / N

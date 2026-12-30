@@ -10,6 +10,7 @@ import { GRUPO, pictograma } from './iconos'
 import { Rejilla } from './instancias'
 import { fuente, materialesMonumento, templo } from './monumentos'
 import { cargarRelieve, crearSuelo, hornearHuellas } from './suelo'
+import { mirador } from './mirador'
 import './style.css'
 
 type Lugar = { nombre: string; corto: string; lng: number; lat: number; confianza: number; fuente: string }
@@ -66,6 +67,7 @@ async function main() {
   if (plaza) { const f = fuente(mats); f.position.set(plaza[0], heightAt(...plaza) + 0.25, plaza[1]); monumentos.add(f) }
   const parroquia = lugarEn('Parroquia San Mateo del Pilon')
   let torre: THREE.Vector3 | null = null
+  const morelos = mirador(ed, lineas, heightAt, ocultos); monumentos.add(morelos.grupo)
   if (parroquia) {
     const [x, z] = parroquia
     let mejor = -1, bd = 40
@@ -107,6 +109,7 @@ async function main() {
     labelLayer.append(el)
     return { el, medio: l.corto.length * 4.2 + 12, menor: ['Presidencia Municipal de Montemorelos', 'Parroquia San Mateo del Pilon'].includes(l.nombre), pos: torre && l.nombre.startsWith('Parroquia') ? torre : new THREE.Vector3(x, heightAt(x, z) + 13, z), caja: null as number[] | null }
   })
+  labels[lugares.findIndex(l => l.nombre === 'Mirador Monumento a Morelos')]?.pos.copy(morelos.punta)
   const tmp = new THREE.Vector3(), pb = new THREE.Vector3()
   const enPantalla = (v: THREE.Vector3) => { v.project(camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight] }
   const piscina = (n: number, clase: string) => Array.from({ length: n }, () => { const d = document.createElement('div'); d.className = clase; d.style.display = 'none'; streetLayer.append(d); return d })
@@ -211,7 +214,7 @@ async function main() {
     if (calle && (!hit || hit.distance > 120)) return caminarA(e)
     if (!hit || hit.faceIndex == null) return
     const dueno = hit.object.userData.dueno as Uint32Array | undefined
-    if (!dueno) return showInfo(hit.object.parent?.name || 'Monumento', ['Modelo aproximado hecho a mano, sin medidas publicadas.'], e.clientX, e.clientY)
+    if (!dueno) return showInfo(hit.object.parent?.name || 'Monumento', hit.object.parent?.userData.ficha ?? ['Modelo aproximado hecho a mano, sin medidas publicadas.'], e.clientX, e.clientY)
     const b = dueno[hit.faceIndex], h = ed.alto[b] / 10
     const linea = ed.est[b] === 0 ? `Altura publicada: ${h} m` : ed.est[b] === 1 ? `Altura estimada por pisos: ${h} m` : ed.est[b] === 3 ? `Altura de Google Open Buildings 2.5D: ${h} m` : 'Altura supuesta: 1 piso (3 m)'
     showInfo('Edificio', [linea, `Huella: ${FUENTES[ed.fuente[b]]}`], e.clientX, e.clientY)
@@ -330,7 +333,7 @@ async function main() {
     parques: { titulo: 'Parques y museos', paradas: [
       { h: lugar('Ecoparque el Pilón'), rumbo: 190, dist: 380 }, { h: lugar('Museo Valle del Pilón'), rumbo: 230, dist: 240 }] },
     monumentos: { titulo: 'Monumentos', paradas: [
-      { h: lugar('Museo Del Cristo Gigante'), rumbo: 80, dist: 300 }, { h: lugar('Mirador Monumento a Morelos'), rumbo: 80, dist: 300 }] },
+      { h: lugar('Museo Del Cristo Gigante'), rumbo: 80, dist: 300 }, { h: { ...lugar('Mirador Monumento a Morelos'), x: 1638, z: -7 }, rumbo: 252, dist: 108, alto: 0.3 }] },
   }
   const barra = $('#recorrido'), rTitulo = barra.querySelector('strong')!, rParada = barra.querySelector('span')!
   let rec: { id: string; i: number; t: number } | null = null

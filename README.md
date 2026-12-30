@@ -10,6 +10,7 @@ Visor: https://alejoreyna.github.io/Montemorelos3D/
 
 - **Edificios:** 33,970 huellas de Overture Maps 2026-12-16.0. 29,345 tienen altura de Google Open Buildings 2.5D (2023); los otros 4,622 se dibujan a 3 m. Al tocar uno ves de dónde sale su altura.
 - **Calles:** red de OpenStreetMap vía Overture, con nombres que siguen la calle, y banquetas donde hay casas.
+- **Mirador del Monumento a Morelos:** la estatua, su plaza, la escalinata, la capilla y la cruz de la Loma de la Cruz, hechas con código a partir de fotografías, con los faroles prendidos de noche. Ahí el relieve es más fino que en el resto del mapa.
 - **Suelo, relieve y sierra:** color real de Sentinel-2 a 10 m sobre el relieve Copernicus GLO-30. Alrededor, 50 km de la Sierra Madre Oriental con Copernicus GLO-90. En la zona urbana el detalle fino de tierra y pasto es ilustrativo.
 - **Hora del sol:** la naranja recorre el cielo de hoy en Montemorelos y pone la luz de esa hora. De noche se prenden las ventanas y las calles.
 - **Negocios:** 1,723 negocios y lugares de Overture Places en 9 grupos (comida, tiendas, salud, escuelas, servicios, hospedaje, templos y cultura, deporte y gobierno), con filtros y ficha al tocarlos.
@@ -29,6 +30,7 @@ Montemorelos3D/
 ├── web/                      Visor Vite + TypeScript + Three.js
 │   ├── index.html
 │   ├── src/main.ts           Arranque, cámara, paneles, buscador, recorridos y modo a pie
+│   ├── src/mirador.ts        Mirador del Monumento a Morelos; morelos.ts es la figura y loma.ts el cerro
 │   ├── src/suelo.ts          Terreno, sierra y sombra de contacto de los edificios
 │   ├── src/edificios.ts      Muros, techos, pretiles y azoteas; fachadas.ts dibuja puertas y ventanas
 │   ├── src/calles.ts         Pavimento, banquetas, río y nombres
