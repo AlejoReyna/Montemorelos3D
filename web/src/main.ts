@@ -12,6 +12,7 @@ import { fuente, materialesMonumento, templo } from './monumentos'
 import { museo, MUSEO } from './museo'
 import { campus, campusSinArboles } from './campus'
 import { enPlaza, plaza as plazaFundadores, plazaSinArboles } from './plaza'
+import { cortarVia, ferrocarril, viaSinArboles } from './ferrocarril'
 import { ecoparque, HUELLAS_FALSAS, sinArboles } from './ecoparque'
 import { cargarRelieve, crearSuelo, hornearHuellas } from './suelo'
 import './style.css'
@@ -100,6 +101,7 @@ async function main() {
   }
   const universidad = campus(meta, ed, heightAt, ocultos); monumentos.add(universidad.grupo)
   const fundadores = plazaFundadores(meta, ed, heightAt, ocultos); monumentos.add(fundadores.grupo)
+  monumentos.add(ferrocarril(ed, heightAt, ocultos))
   scene.add(monumentos)
   const edificios = await crearEdificios(ed, calleCerca, comercioCerca, ocultos)
   scene.add(edificios.grupo)
@@ -107,7 +109,7 @@ async function main() {
   await avance(0.6, 'Trazando calles y huertas')
   const zona = new THREE.Vector4(-4000, -3500, 7000, 7000)
   const huellas = hornearHuellas(renderer, edificios.techos, zona)
-  const [suelo, red] = await Promise.all([crearSuelo(meta, entorno, H, zona, huellas), crearCalles(lineas.filter(l => !(l.tipo === 4 && l.pts.filter(p => enPlaza(...p)).length > l.pts.length / 2)), heightAt, habitado)])
+  const [suelo, red] = await Promise.all([crearSuelo(meta, entorno, H, zona, huellas), crearCalles(cortarVia(lineas).filter(l => !(l.tipo === 4 && l.pts.filter(p => enPlaza(...p)).length > l.pts.length / 2)), heightAt, habitado)])
   scene.add(suelo.grupo, ...red.calles, red.agua)
   await avance(0.8, 'Plantando árboles')
   const libre = new Rejilla(X0, Z0, X1, Z1, 2) // dónde hay edificios cerca del centro, para saber qué nombres tapan
@@ -120,7 +122,7 @@ async function main() {
     const dx = x - sitioMuseo[0], dz = z - sitioMuseo[1], co = Math.cos(MUSEO.rumbo), si = Math.sin(MUSEO.rumbo), u = dx * co - dz * si, v = dx * si + dz * co
     return Math.abs(u) < MUSEO.ancho / 2 + 2 && v > -MUSEO.fondo / 2 - 4 && v < MUSEO.fondo / 2 + MUSEO.terraza + 2
   }
-  const arboles = await crearArboles(heightAt, (x, z) => (!!plaza && Math.hypot(x - plaza[0], z - plaza[1]) < 14) || enTerraza(x, z) || sinArboles(x, z) || campusSinArboles(x, z) || plazaSinArboles(x, z))
+  const arboles = await crearArboles(heightAt, (x, z) => (!!plaza && Math.hypot(x - plaza[0], z - plaza[1]) < 14) || enTerraza(x, z) || sinArboles(x, z) || campusSinArboles(x, z) || plazaSinArboles(x, z) || viaSinArboles(x, z))
   scene.add(arboles.grupo)
 
   // ---------- Etiquetas ----------

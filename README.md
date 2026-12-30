@@ -14,7 +14,7 @@ Visor: https://alejoreyna.github.io/Montemorelos3D/
 - **Hora del sol:** la naranja recorre el cielo de hoy en Montemorelos y pone la luz de esa hora. De noche se prenden las ventanas y las calles.
 - **Negocios:** 1,718 negocios y lugares de Overture Places en 9 grupos (comida, tiendas, salud, escuelas, servicios, hospedaje, templos y cultura, deporte y gobierno), con filtros y ficha al tocarlos.
 - **Navegación:** buscador de calles y lugares, recorridos por el centro, parques y museos, y monumentos, modo a pie que no atraviesa los muros y enlace para compartir la vista (`?v=`, `?hora=`, `?calle=`, `?recorrido=`).
-- **Monumentos:** la fuente de la Plaza Zaragoza, la Parroquia de San Mateo, el Museo Histórico Valle del Pilón, el Ecoparque El Pilón, la plaza Paseo Fundadores y el centro del campus de la Universidad de Montemorelos son modelos aproximados sin medidas publicadas. Salvo la parroquia, se hicieron a partir de fotografías.
+- **Monumentos:** la fuente de la Plaza Zaragoza, la Parroquia de San Mateo, el Museo Histórico Valle del Pilón, el Ecoparque El Pilón, la plaza Paseo Fundadores, el Puente Negro, la antigua estación del ferrocarril y el centro del campus de la Universidad de Montemorelos son modelos aproximados sin medidas publicadas. Salvo la parroquia, se hicieron a partir de fotografías.
 
 Los árboles salen del mapa de altura de copas de Meta y WRI; las hileras de las huertas, las ventanas y puertas, los tinacos y los colores de fachada y techo son detalles ilustrativos, no datos. Fuentes, versiones, conteos y limitaciones: [docs/FUENTES.md](docs/FUENTES.md).
 
@@ -36,6 +36,7 @@ Montemorelos3D/
 │   ├── src/monumentos.ts     Fuente de la plaza y parroquia
 │   ├── src/museo.ts          Museo Histórico Valle del Pilón
 │   ├── src/ecoparque.ts      Ecoparque El Pilón
+│   ├── src/ferrocarril.ts    Puente Negro y antigua estación del ferrocarril
 │   ├── src/plaza.ts          Plaza Paseo Fundadores: Cinépolis, Bodega Aurrera, locales y estacionamiento
 │   ├── src/campus.ts         Universidad de Montemorelos; tender.ts acuesta los suelos pintados sobre el terreno
 │   ├── src/cielo.ts          Sol, crepúsculo, noche, bruma y sombras; hora.ts es el control de la naranja
