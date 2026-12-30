@@ -3,9 +3,10 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { lowPower, mulberry, type AlturaEn } from './comun'
 import type { Linea } from './calles'
 import type { Datos } from './edificios'
+import { cercaDeEstacion, estacion, viaDeEstacion } from './estacion'
 
 /**
- * Puente Negro y antigua estación del ferrocarril. El trazo de la vía y la planta de la estación son de OpenStreetMap; la forma, los
+ * Puente Negro, y la antigua estación que se modela en estacion.ts. El trazo de la vía es de OpenStreetMap; la forma, los
  * colores y las proporciones se tomaron de fotografías que mandó Alexis Reyna (referencia, no incluidas en el repositorio).
  * El largo del puente (cuatro tramos, unos 186 m) y su altura son estimados: se dedujeron de la perspectiva de una foto y del cauce.
  */
@@ -27,21 +28,19 @@ const metro = (x: number, z: number) => {
   return mejor
 }
 
-const ESTACION = { x: 1228.5, z: 213.1, giro: Math.atan2(0.9, 0.433) }
-const co = Math.cos(ESTACION.giro), si = Math.sin(ESTACION.giro)
-/** De metros de la estación (a = hacia el norte, e = hacia la vía) a metros del mapa. */
-const enEstacion = (a: number, e: number): P => [ESTACION.x + a * co + e * si, ESTACION.z - a * si + e * co]
-
 export const viaSinArboles = (x: number, z: number) => {
-  if (x > 1190 && x < 1290 && z > 150 && z < 280) { const dx = x - ESTACION.x, dz = z - ESTACION.z, a = dx * co - dz * si, e = dx * si + dz * co; if (Math.abs(a) < 36 && e > -8 && e < 23) return true }
+  if (cercaDeEstacion(x, z)) return true
   if (x < 700 || x > 1140 || z < 390 || z > 920) return false
   const { s, d } = metro(x, z); return s > RAMPA_N && s < RAMPA_S && d < 7
 }
-/** Quita la vía al ras del suelo donde ahora va el terraplén o el puente. */
+/** Quita la vía al ras del suelo donde ahora van el terraplén, el puente o la vía de la estación. */
 export const cortarVia = (lineas: Linea[]) => lineas.flatMap(l => {
   if (l.tipo !== 7) return [l]
   const partes: Linea[] = []; let pts: P[] = []
-  for (const p of l.pts) { const { s, d } = metro(...p); if (d < 6 && s > RAMPA_N + 1 && s < RAMPA_S - 1) { if (pts.length > 1) partes.push({ ...l, pts }); pts = [] } else pts.push(p) }
+  // se subdivide cada dos metros para que el corte quede justo donde empieza el modelo
+  const finos = l.pts.flatMap((p, i) => { if (!i) return [p]; const o = l.pts[i - 1], n = Math.max(1, Math.ceil(Math.hypot(p[0] - o[0], p[1] - o[1]) / 2)); return Array.from({ length: n }, (_, k): P => [o[0] + ((p[0] - o[0]) * (k + 1)) / n, o[1] + ((p[1] - o[1]) * (k + 1)) / n]) })
+  if (!l.pts.some(p => viaDeEstacion(...p) || metro(...p).d < 6) && !finos.some(p => viaDeEstacion(...p))) return [l]
+  for (const p of finos) { const { s, d } = metro(...p); if (viaDeEstacion(...p) || (d < 6 && s > RAMPA_N + 1 && s < RAMPA_S - 1)) { if (pts.length > 1) partes.push({ ...l, pts }); pts = [] } else pts.push(p) }
   if (pts.length > 1) partes.push({ ...l, pts }); return partes
 })
 
@@ -126,93 +125,6 @@ export function ferrocarril(ed: Datos, alturaEn: AlturaEn, ocultos: Set<number>)
     cerrar()
   }
 
-  // ---------- Antigua estación
-  {
-    for (let i = 0; i < ed.n; i++) if ([[1228.5, 213.1], [1238, 190.7]].some(q => Math.hypot(ed.centros[i * 2] - q[0], ed.centros[i * 2 + 1] - q[1]) < 3)) ocultos.add(i)
-    const { pon, cerrar } = nuevo('Antigua estación del ferrocarril'); let y0 = -Infinity
-    for (const a of [-16, 0, 14, 27]) for (const e of [-6, 0, 9]) y0 = Math.max(y0, alturaEn(...enEstacion(a, e))); y0 += 0.5
-    const p = (m: Mat, g: THREE.BufferGeometry, hex: number, varia = 0) => pon(m, g.rotateY(ESTACION.giro).translate(ESTACION.x, y0, ESTACION.z), hex, varia)
-    const cubo = (m: Mat, x: number, y: number, z: number, w: number, h: number, d: number, hex: number, varia = 0) => p(m, new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z), hex, varia)
-    const MURO = 0xece3cc, SILLAR = 0x9c8b6e, TEJA = 0xad2a1f, X0 = -15.5, X1 = 13.5, F = 4.7, ALTO = 4.1, VUELO = 1.75, CUMBRE = 7.9
-    const techo = (z: number) => CUMBRE - ((CUMBRE - 3.85) * Math.abs(z)) / (F + VUELO)
-    cubo('piedra', (X0 + X1) / 2, -2, 0, X1 - X0, ALTO + 2, 2 * F, MURO)
-
-    /** Caras del edificio: origen a la izquierda, según se ve desde afuera. */
-    const cara = (x: number, z: number, giro: number) => {
-      const c = (m: Mat, a: number, y: number, w: number, h: number, sale: number, hex: number, varia = 0) => p(m, new THREE.BoxGeometry(w, h, sale + 0.1).translate(a, y + h / 2, (sale - 0.1) / 2).rotateY(giro).translate(x, 0, z), hex, varia)
-      /** Zócalo de sillares irregulares. */
-      const zocalo = (a: number, b: number, s = 0.12) => { for (let f = 0; f < 3; f++) for (let q = a; q < b - 0.05;) { const w = Math.min(b - q, 0.55 + r() * 0.65); c('piedra', q + w / 2, f * 0.36, w - 0.03, 0.34, s, SILLAR, 0.35); q += w } c('piedra', (a + b) / 2, 1.08, b - a, 0.14, s + 0.07, 0xa99a7d) }
-      const dentado = (a: number, lado: number, y: number, h: number, s = 0.12) => { for (let k = 0, q = y; q < y + h - 0.05; k++, q += 0.38) { const w = k % 2 ? 0.38 : 0.62; c('piedra', a + (lado * w) / 2, q, w, 0.36, s, SILLAR, 0.3) } }
-      /** Vano con marco de piedra dentada; puerta si llega al piso. */
-      const vano = (a: number, w: number, puerta: boolean, hex = 0x1c1917, h = 2.95) => {
-        const y = puerta ? 0 : 1.22; if (puerta) c('piedra', a, 0, w + 0.1, 1.25, 0.2, 0x3a3029); c('vidrio', a, y, w, h - y, puerta ? 0.22 : 0.05, hex); dentado(a - w / 2, -1, y, h - y); dentado(a + w / 2, 1, y, h - y); c('piedra', a, h, w + 1.1, 0.42, 0.18, SILLAR, 0.2); c('piedra', a, h + 0.42, w + 0.7, 0.1, 0.22, 0xb0a184)
-        if (!puerta) for (let k = -2; k <= 2; k++) c('riel', a + (k * w) / 5.5, y, 0.03, h - y, 0.09, 0x2b2a2a)
-      }
-      return { c, zocalo, dentado, vano }
-    }
-    const L = X1 - X0, frente = cara(X0, F, 0), sur = cara(X0, -F, -Math.PI / 2), norte = cara(X1, F, Math.PI / 2), atras = cara(X1, -F, Math.PI)
-    // frente a la vía
-    frente.zocalo(0, L); for (const [a, s] of [[0, 1], [L, -1]]) frente.dentado(a, s, 1.2, ALTO - 1.2)
-    frente.vano(2.3, 1.05, true); frente.vano(4.2, 1.15, false); frente.vano(9.45, 2.5, true, 0x241d19); frente.vano(14.3, 1, true, 0x4a241a); frente.vano(22.9, 0.95, false); frente.vano(24.7, 1, true); frente.vano(26.6, 0.95, false)
-    // cuerpo saliente de sillares con dos ventanas
-    cubo('piedra', X0 + 18.55, -1, F + 0.55, 6.6, ALTO + 0.9, 1.1, MURO)
-    { const b = cara(X0 + 15.25, F + 1.1, 0); b.zocalo(0, 6.6); for (const [a, q] of [[0, 1], [6.6, -1]] as P[]) for (let k = 0; k < 8; k++) b.c('piedra', a + q * 0.55, 1.22 + k * 0.36, 1.1, 0.34, 0.12, SILLAR, 0.3); b.vano(1.95, 1.05, false); b.vano(4.65, 1.05, false); for (const q of [-1, 1]) { const w = cara(q < 0 ? X0 + 15.25 : X0 + 21.85, q < 0 ? F : F + 1.1, (q * Math.PI) / 2); for (let f = 0; f < 11; f++) w.c('piedra', 0.55, f * 0.36, 1.08, 0.34, 0.06, SILLAR, 0.3) } }
-    // lados; el poniente no sale en las fotos y es ilustrativo
-    sur.zocalo(0, 2 * F); norte.zocalo(0, 2 * F); atras.zocalo(0, L)
-    for (const q of [sur, norte]) for (const [a, s] of [[0, 1], [2 * F, -1]]) q.dentado(a, s, 1.2, ALTO - 1.2)
-    for (const a of [2.6, 4.7, 6.8]) sur.vano(a, 0.95, false); for (const a of [4, 5.4]) norte.vano(a, 0.9, false); for (const a of [3, 8, 13, 18, 23, 26.5]) atras.vano(a, a === 13 ? 2.2 : 1, a === 13 || a === 23)
-
-    // techo de lámina roja: dos aguas largas y faldones en las cabeceras
-    const lamina = (pts: number[][], hex = TEJA) => { const g = new THREE.BufferGeometry(), v: number[] = []; for (let k = 1; k < pts.length - 1; k++) v.push(...pts[0], ...pts[k], ...pts[k + 1]); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); p('lamina', g, hex) }
-    const yM = techo(F), yE = 3.85, G = F + VUELO
-    for (const s of [-1, 1]) {
-      const paso = 1.45; for (let x = X0; x < X1 - 0.01; x += paso) { const b = Math.min(X1, x + paso), t = [0xad2a1f, 0xb02c20, 0xa9291e, 0xb12f1f][(r() * 4) | 0]; lamina([[x, CUMBRE, 0], [x, yE, s * G], [b, yE, s * G], [b, CUMBRE, 0]], s > 0 && x > 1 && x < 4.4 ? 0xad3f22 : t) }
-      for (let x = X0 + 0.7; x < X1; x += 0.725) p('lamina', new THREE.BoxGeometry(0.05, 0.05, Math.hypot(G, CUMBRE - yE)).rotateX(s * Math.atan2(CUMBRE - yE, G)).translate(x, (CUMBRE + yE) / 2 + 0.03, (s * G) / 2), 0x952219)
-      cubo('piedra', (X0 + X1) / 2, yE - 0.2, s * (G - 0.03), L + 2 * VUELO, 0.2, 0.06, 0xe9e4d8) // tabla blanca del alero
-      for (let x = X0 + 0.5; x < X1; x += 1.6) cubo('piedra', x, yE - 0.22, s * (F + VUELO / 2), 0.1, 0.14, VUELO, 0xd9d2c2)
-    }
-    for (const [x, d] of [[X0, -1], [X1, 1]]) { const e = x + d * VUELO; lamina([[x, yM, -F], [e, yE, -G], [e, yE, G], [x, yM, F]]); for (const s of [-1, 1]) lamina([[x, yM, s * F], [e, yE, s * G], [x, yE, s * G]]); cubo('piedra', e - d * 0.03, yE - 0.2, 0, 0.06, 0.2, 2 * G, 0xe9e4d8) }
-    for (const x of [-8, 6]) { cubo('lamina', x, CUMBRE - 0.2, 0, 1, 0.55, 0.8, TEJA); cubo('lamina', x, CUMBRE + 0.35, 0, 1.2, 0.1, 1, 0x8f2018) }
-
-    // frontones con remate mixtilíneo, pilastras y medallón de piedra
-    const perfil: P[] = [[4.7, 6.55], [3.9, 6.75], [2.05, 8.15], [2.05, 8.65], [1.35, 8.65], [1.2, 9.05]]
-    const fronton = (x: number, afuera: number) => {
-      const s = new THREE.Shape(); s.moveTo(-F, 4); s.lineTo(F, 4); perfil.forEach(q => s.lineTo(...q)); s.quadraticCurveTo(0, 9.7, -1.2, 9.05); [...perfil].reverse().slice(1).forEach(([a, b]) => s.lineTo(-a, b)); s.closePath()
-      p('piedra', new THREE.ExtrudeGeometry(s, { depth: 0.45, bevelEnabled: false }).translate(0, 0, -0.225).rotateY(Math.PI / 2).translate(x, 0, 0), MURO)
-      const borde: P[] = [...perfil, [0.65, 9.33], [0, 9.43]]; for (const l of [-1, 1]) for (let k = 1; k < borde.length; k++) { const [a, b] = borde[k - 1], [c, d] = borde[k], q = Math.hypot(c - a, d - b); p('piedra', new THREE.BoxGeometry(0.75, 0.24, q + 0.16).rotateX(Math.atan2(-(d - b), l * (c - a)) + (l * (c - a) < 0 ? Math.PI : 0)).translate(x, (b + d) / 2, (l * (a + c)) / 2), SILLAR, 0.15) }
-      for (const l of [-1, 1]) { for (let k = 0; k < 6; k++) cubo('piedra', x, 4.9 + k * 0.33, l * (F - 0.35), 0.85, 0.31, 0.9, SILLAR, 0.3); cubo('piedra', x, 6.88, l * (F - 0.35), 1.05, 0.2, 1.1, 0xb0a184) }
-      const o = x + afuera * 0.25; p('piedra', new THREE.TorusGeometry(0.62, 0.17, 8, 20).scale(0.8, 1.15, 1).rotateY(Math.PI / 2).translate(o, 7.45, 0), SILLAR); p('piedra', new THREE.CylinderGeometry(0.5, 0.5, 0.1, 20).rotateZ(Math.PI / 2).scale(1, 1.15, 0.8).translate(o, 7.45, 0), 0x6e5d45)
-      p('piedra', new THREE.SphereGeometry(0.3, 10, 8).scale(0.4, 1.3, 0.9).translate(o + afuera * 0.08, 7.45, 0), 0x8d7b5d); cubo('piedra', o, 6.05, 0, 0.12, 0.3, 2, 0x6e6250)
-    }
-    fronton(X0, -1); fronton(X1, 1)
-
-    // cobertizo con el arco de piedra, al norte
-    const XA = 26.6, HA = 5.7, RA = 2.05, YA = 2.6, ZA = F + 0.2
-    {
-      const s = new THREE.Shape(); s.moveTo(-ZA, 0); s.lineTo(-ZA, 4.9); s.lineTo(-2.2, HA + 0.5); s.lineTo(2.2, HA + 0.5); s.lineTo(ZA, 4.9); s.lineTo(ZA, 0); s.lineTo(RA, 0); s.lineTo(RA, YA); s.absarc(0, YA, RA, 0, Math.PI, false); s.lineTo(-RA, 0); s.closePath()
-      p('piedra', new THREE.ExtrudeGeometry(s, { depth: 0.9, bevelEnabled: false, curveSegments: 20 }).translate(0, 0, -0.45).rotateY(Math.PI / 2).translate(XA, 0, 0), MURO)
-      for (let k = 0; k < 17; k++) { const a = ((k + 0.5) / 17) * Math.PI, h = k % 2 ? 0.6 : 0.42; p('piedra', new THREE.BoxGeometry(1.06, h, 0.41).translate(0, RA + h / 2 - 0.02, 0).rotateX(a - Math.PI / 2).translate(XA, YA, 0), SILLAR, 0.3) }
-      for (const l of [-1, 1]) {
-        for (let f = 0; f < 7; f++) { const e = f < 6 ? (6 - f) * 0.07 : 0.1; cubo('piedra', XA, f * 0.38, l * (RA + (ZA - RA) / 2), 1.5 + e, 0.36, ZA - RA + 0.1 + e, SILLAR, 0.3) } // machones de base ancha
-        for (let f = 0; f < 8; f++) cubo('piedra', XA - 0.1, 2.66 + f * 0.36, l * (ZA - 0.4), 1.3, 0.34, f % 2 ? 1 : 0.75, SILLAR, 0.3)
-        cubo('piedra', XA - 0.1, 5.5, l * (ZA - 0.4), 1.5, 0.2, 1.2, 0xb0a184); p('piedra', new THREE.BoxGeometry(1.15, 0.22, Math.hypot(ZA - 2.2, 1.3)).rotateX(l * Math.atan2(1.3, ZA - 2.2)).translate(XA, 5.6, (l * (ZA + 2.2)) / 2), 0xa99a7d)
-      }
-      cubo('piedra', XA, HA + 0.44, 0, 1.15, 0.2, 4.5, 0xa99a7d)
-      for (const s of [-1, 1]) { lamina([[X1, 5.1, 0], [X1, yE + 0.1, s * (ZA + 0.5)], [XA - 0.4, yE + 0.1, s * (ZA + 0.5)], [XA - 0.4, 5.1, 0]], 0x8c3a28); cubo('piedra', (X1 + XA) / 2, yE - 0.12, s * (ZA + 0.3), XA - X1, 0.22, 0.14, 0x6a5442) }
-      for (let x = X1 + 1.5; x < XA - 0.5; x += 1.6) cubo('piedra', x, yE - 0.05, 0, 0.12, 0.2, 2 * ZA, 0x6a5442)
-    }
-
-    // andén de concreto con filo amarillo
-    cubo('piedra', -1, -1.8, 0.4, 66, 1.78, 19.4, 0xa9a398); cubo('piedra', -1, -0.25, 10, 66, 0.27, 0.35, 0xd3a42a); for (let x = -32; x < 32; x += 4) cubo('piedra', x, -0.02, 7.9, 0.05, 0.025, 4.2, 0x827c72)
-    // tinaco blanco de techo cónico y postes de telégrafo
-    p('piedra', new THREE.CylinderGeometry(0.75, 0.8, 1.9, 16).translate(-23, 0.95, 2), 0xe9e6dc); p('piedra', new THREE.ConeGeometry(1, 0.6, 16).translate(-23, 2.2, 2), 0x9c8066)
-    for (const x of [-30, 31]) { p('piedra', new THREE.CylinderGeometry(0.1, 0.15, 9, 8).translate(x, 4, -7.5), 0x4f4338); cubo('piedra', x, 7.9, -7.5, 0.12, 0.14, 2.4, 0x4f4338) }
-    // vía del andén, que se une a la principal en las puntas (en las fotos se ven dos vías)
-    const lado = (a: number) => 12.6 + 6.6 * Math.max(0, Math.min(1, (Math.abs(a) - 38) / 42)) ** 1.5, alt = (q: P) => alturaEn(...q) + 0.16
-    for (let a = -80; a < 80; a += lowPower ? 1.3 : 0.65) { const q = enEstacion(a, lado(a)); pon('piedra', new THREE.BoxGeometry(0.24, 0.18, 2.5).rotateY(ESTACION.giro).translate(q[0], alt(q) + 0.05, q[1]), 0x8a8379, 0.3) }
-    { const pos: number[] = [], idx: number[] = []; for (let i = 0; i <= 40; i++) { const a = -80 + i * 4; for (const e of [-2.1, 2.1]) { const q = enEstacion(a, lado(a) + e); pos.push(q[0], alt(q), q[1]) } if (i) { const v = i * 2; idx.push(v - 2, v - 1, v, v, v - 1, v + 1) } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); if (g.attributes.normal.getY(0) < 0) { g.setIndex(idx.reverse()); g.computeVertexNormals() } pon('lamina', g, BALASTO) }
-    for (let a = -80; a < 80; a += 4) for (const e of [-0.72, 0.72]) { const q = enEstacion(a, lado(a) + e), t = enEstacion(a + 4, lado(a + 4) + e), l = Math.hypot(t[0] - q[0], t[1] - q[1]); pon('riel', new THREE.BoxGeometry(l + 0.04, 0.15, 0.09).rotateZ(Math.atan2(alt(t) - alt(q), l)).rotateY(Math.atan2(-(t[1] - q[1]), t[0] - q[0])).translate((q[0] + t[0]) / 2, (alt(q) + alt(t)) / 2 + 0.2, (q[1] + t[1]) / 2), RIEL) }
-    cerrar()
-  }
+  grupo.add(estacion(ed, alturaEn, ocultos))
   return grupo
 }

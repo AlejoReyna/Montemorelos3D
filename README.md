@@ -36,7 +36,9 @@ Montemorelos3D/
 │   ├── src/monumentos.ts     Fuente de la plaza y parroquia
 │   ├── src/museo.ts          Museo Histórico Valle del Pilón
 │   ├── src/ecoparque.ts      Ecoparque El Pilón
-│   ├── src/ferrocarril.ts    Puente Negro y antigua estación del ferrocarril
+│   ├── src/ferrocarril.ts    Puente Negro
+│   ├── src/estacion.ts       antigua estación del ferrocarril
+│   ├── src/texturas.ts       piedra, aplanado, lámina, madera, concreto y balasto dibujados por código
 │   ├── src/plaza.ts          Plaza Paseo Fundadores: Cinépolis, Bodega Aurrera, locales y estacionamiento
 │   ├── src/campus.ts         Universidad de Montemorelos; tender.ts acuesta los suelos pintados sobre el terreno
 │   ├── src/cielo.ts          Sol, crepúsculo, noche, bruma y sombras; hora.ts es el control de la naranja
