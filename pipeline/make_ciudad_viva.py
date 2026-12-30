@@ -1,6 +1,7 @@
-"""Capa Ciudad viva: negocios y lugares de Overture Places con confianza >= 0.5, agrupados por su categoría.
+"""Capa Ciudad viva: negocios y lugares de Overture Places con confianza >= 0.5, agrupados por su categoría,
+más bancos verificados desde datos/bancos.json (reemplazando los registros duplicados o cerrados de Overture).
 Uso: python3 make_ciudad_viva.py ov_place.geojson salida.json"""
-import json, sys
+import json, pathlib, sys
 
 MIN_CONF = 0.5
 GRUPOS = [  # (clave, nombre, color, categorías de primer nivel de la taxonomía de Overture)
@@ -13,6 +14,7 @@ GRUPOS = [  # (clave, nombre, color, categorías de primer nivel de la taxonomí
     ("cultura", "Templos y cultura", "#8a5a33", ["cultural_and_historic", "arts_and_entertainment"]),
     ("deporte", "Deporte y parques", "#2f9a55", ["sports_and_recreation"]),
     ("gobierno", "Gobierno", "#425466", ["community_and_government"]),
+    ("bancos", "Bancos", "#0d7a66", []),
 ]
 CAT = {
     "restaurant": "Restaurante", "casual_eatery": "Comida casual", "bar": "Bar", "food_truck_stand": "Puesto de comida",
@@ -37,9 +39,23 @@ CAT = {
     "social_or_community_service": "Servicio comunitario",
 }
 grupo_de = {top: i for i, g in enumerate(GRUPOS) for top in g[3]}
+GRUPO_BANCOS = next(i for i, g in enumerate(GRUPOS) if g[0] == "bancos")
+BANCOS_JSON = pathlib.Path(__file__).resolve().parent / "datos" / "bancos.json"
+
+def cargar_bancos():
+    if not BANCOS_JSON.exists():
+        return []
+    datos = json.load(open(BANCOS_JSON, encoding="utf-8"))
+    return [
+        [b["nombre"], GRUPO_BANCOS, b["categoria"], round(b["lng"], 6), round(b["lat"], 6), 1.0, b.get("direccion", ""), b.get("fuente", "")]
+        for b in datos.get("bancos", [])
+    ]
+
 lugares, vistos = [], set()
 for f in json.load(open(sys.argv[1]))["features"]:
     p = f["properties"]
+    if p.get("basic_category") == "bank_or_credit_union":
+        continue
     nombre = ((p.get("names") or {}).get("primary") or "").strip()
     conf = p.get("confidence") or 0
     jer = (p.get("taxonomy") or {}).get("hierarchy") or []
@@ -52,7 +68,8 @@ for f in json.load(open(sys.argv[1]))["features"]:
     cat = CAT.get(p.get("basic_category") or "", GRUPOS[g][1])
     dirs = [a.get("freeform") for a in (p.get("addresses") or []) if a.get("freeform")]
     lugares.append([nombre, g, cat, round(lng, 6), round(lat, 6), round(conf, 2), dirs[0] if dirs else ""])
-salida = {"fuente": "Overture Maps Places 2026-12-16.0, CDLA Permissive 2.0", "confianza_minima": MIN_CONF,
+lugares.extend(cargar_bancos())
+salida = {"fuente": "Overture Maps Places 2026-12-16.0 (CDLA Permissive 2.0) y sucursales bancarias verificadas", "confianza_minima": MIN_CONF,
           "grupos": [{"clave": g[0], "nombre": g[1], "color": g[2]} for g in GRUPOS], "lugares": lugares}
 json.dump(salida, open(sys.argv[2], "w"), ensure_ascii=False, separators=(",", ":"))
 print(len(lugares), "lugares en Ciudad viva")

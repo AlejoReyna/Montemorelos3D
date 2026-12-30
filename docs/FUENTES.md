@@ -30,7 +30,7 @@ Créditos de las imágenes: contiene datos modificados de Copernicus Sentinel 20
 - 5,270 tramos de calle y 2 de vía férrea. 659 km de vialidades (sin andadores, senderos ni terracerías), 703 km en total.
 - Elevación en el rectángulo: de 356 a 562 m, promedio 431 m (modelo de superficie, geoide EGM2008).
 - 29,345 edificios con altura de Google Open Buildings 2.5D: mediana 4.0 m, percentil 90 5.6 m, máximo 32.1 m. Cada edificio toma el percentil 80 de los píxeles de su huella con presencia de 0.3 o más.
-- Ciudad viva: 1,723 de los 2,393 lugares de Overture Places (los que tienen nombre, categoría y confianza de 0.5 o más).
+- Ciudad viva: 1,722 lugares en 10 grupos (1,712 de Overture Places con nombre, categoría y confianza de 0.5 o más, más 10 puntos bancarios verificados en `pipeline/datos/bancos.json`: 9 sucursales bancarias activas y 1 oficina de servicio, reemplazando los 11 registros duplicados o cerrados de Overture).
 - Detalle por capa en `conteos.json`.
 
 ## Limitaciones de cobertura
