@@ -16,6 +16,7 @@ Visor: https://alejoreyna.github.io/Montemorelos3D/
 - **Negocios:** 1,723 negocios y lugares de Overture Places en 9 grupos (comida, tiendas, salud, escuelas, servicios, hospedaje, templos y cultura, deporte y gobierno), con filtros y ficha al tocarlos.
 - **Navegación:** buscador de calles y lugares, recorridos por el centro, parques y museos, y monumentos, modo a pie que no atraviesa los muros y enlace para compartir la vista (`?v=`, `?hora=`, `?calle=`, `?recorrido=`).
 - **Monumentos:** la fuente de la Plaza Zaragoza (hecha a partir de una fotografía) y la Parroquia de San Mateo son modelos aproximados sin medidas publicadas.
+- **Negocios con fachada propia:** Cinépolis y Bodega Aurrera, en Paseo Fundadores. La huella y la altura salen de los datos; colores, letreros y accesos son ilustrativos.
 
 Los árboles individuales, las ventanas y puertas, los tinacos, los colores de fachada y techo y los árboles de banqueta son detalles ilustrativos, no datos. Fuentes, versiones, conteos y limitaciones: [docs/FUENTES.md](docs/FUENTES.md).
 
@@ -36,6 +37,7 @@ Montemorelos3D/
 │   ├── src/calles.ts         Pavimento, banquetas, río y nombres
 │   ├── src/arboles.ts        Bosque, naranjos y árboles de banqueta
 │   ├── src/monumentos.ts     Fuente de la plaza y parroquia
+│   ├── src/negocios.ts       Cinépolis y Bodega Aurrera
 │   ├── src/cielo.ts          Sol, crepúsculo, noche, bruma y sombras; hora.ts es el control de la naranja
 │   ├── src/style.css
 │   ├── public/texturas/      Materiales de Poly Haven (CC0)

@@ -42,6 +42,7 @@ Créditos de las imágenes: contiene datos modificados de Copernicus Sentinel 20
 - **Lugares:** la confianza de Overture Places varía. Los siete lugares con etiqueta tienen 0.8 o más; Ciudad viva usa 0.5 o más. Puede haber negocios cerrados, repetidos con otro nombre o faltantes.
 - **Detalles ilustrativos:** la posición de cada árbol, las ventanas, puertas, pretiles y tinacos, los colores de fachada y techo y los árboles de banqueta no vienen de datos. En la zona urbana, la imagen de 10 m se mezcla con una textura de tierra y pasto.
 - **Monumentos:** la fuente de la Plaza Zaragoza se modeló a partir de una fotografía y la parroquia es aproximada. Ninguna tiene medidas publicadas.
+- **Cinépolis y Bodega Aurrera:** la huella y la altura son de los datos. Qué nave es cada negocio se dedujo de su punto en Overture y del tamaño, sin confirmarlo en el lugar. Colores, letreros, accesos y carteles son ilustrativos; los símbolos son dibujos simplificados, no los logotipos oficiales, y no hay texturas sacadas de fotografías. Para el aspecto general se consultaron una foto del Cinépolis en Google Maps y fotos de otras sucursales de Bodega Aurrera en Wikimedia Commons. Los nombres son marcas de sus dueños y el proyecto no tiene relación con ellos.
 - **Rectángulo:** fuera del rectángulo solo hay relieve y color de satélite, sin calles ni edificios; el municipio es mucho más grande que el área cubierta.
 
 ## Problemas con las fuentes abiertas

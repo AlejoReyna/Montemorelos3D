@@ -70,7 +70,7 @@ const TECHOS: [number, number, string[]][] = [ // tipo, peso acumulado, tonos
 
 const VANO = 3.2, PISO = 3.0, LADO = 600
 
-export async function crearEdificios(d: Datos, calles: Rejilla, comercios: Rejilla, ocultos: Set<number>) {
+export async function crearEdificios(d: Datos, calles: Rejilla, comercios: Rejilla, ocultos: Set<number>, locales: Set<number>) {
   const grupo = new THREE.Group(), techos = new THREE.Group()
   const hex = (l: string[]) => l.map(h => new THREE.Color(h))
   const pal = { casa: hex(CASA), edif: hex(EDIF), nave: hex(NAVE), techo: TECHOS.map(t => hex(t[2])) }
@@ -224,13 +224,14 @@ export async function crearEdificios(d: Datos, calles: Rejilla, comercios: Rejil
         const l = Math.hypot(e.x - a.x, e.y - a.y); if (l > largo) { largo = l; ang = Math.atan2(e.y - a.y, e.x - a.x) }
       }
       area = Math.abs(area) / 2
-      const clase = h >= 8.5 ? 'edif' : area > 750 ? 'nave' : 'casa'
+      const local = locales.has(b), clase = local ? 'nave' : h >= 8.5 ? 'edif' : area > 750 ? 'nave' : 'casa'
       const pals = pal[clase]; c.copy(pals[Math.floor(azar(b, 2) * pals.length)]).convertLinearToSRGB()
       if (clase === 'casa' && azar(b, 3) < 0.4) c.lerp(new THREE.Color('#f7f3ea').convertLinearToSRGB(), 0.5)
+      if (local) c.set(azar(b, 2) < 0.5 ? '#dcc8a6' : '#cdb08a').convertLinearToSRGB()
       c.convertSRGBToLinear()
       const cr = Math.round(c.r * 255), cg = Math.round(c.g * 255), cb = Math.round(c.b * 255)
       const pretil = clase === 'nave' ? 0.35 : clase === 'edif' ? 1.05 : area < 25 ? 0.12 : 0.3 + azar(b, 4) * 0.6
-      const np = Math.max(1, Math.floor((h + 0.35) / PISO))
+      const np = local ? 1 : Math.max(1, Math.floor((h + 0.35) / PISO))
 
       // pretil: esquinas a inglete
       const gros = Math.min(0.2, Math.sqrt(area) * 0.03), dentro: THREE.Vector2[] = []
@@ -247,7 +248,7 @@ export async function crearEdificios(d: Datos, calles: Rejilla, comercios: Rejil
         const nx = -dz / L, nz = dx / L, mx = (a.x + e.x) / 2, mz = (a.y + e.y) / 2
         const frente = calles.en(mx + nx * 3, mz + nz * 3) > 0
         const negocio = frente && comercios.en(mx + nx * 2, mz + nz * 2) > 0
-        const tipo = clase === 'nave' ? (frente ? MURO.naveFrente : MURO.nave) : clase === 'edif' ? MURO.edificio
+        const tipo = local ? (nz > 0.5 || L > 30 ? MURO.comercio : MURO.liso) : clase === 'nave' ? (frente ? MURO.naveFrente : MURO.nave) : clase === 'edif' ? MURO.edificio
           : negocio ? MURO.comercio : frente ? MURO.casa : MURO.lado
         const nb = L < 2.4 ? 0 : Math.max(1, Math.floor(L / VANO)), esc = nb === 1 ? Math.min(VANO, L) : VANO
         const mg = (L / esc - nb) / 2, u0 = -mg, u1 = nb + mg
