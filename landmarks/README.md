@@ -2,15 +2,15 @@
 
 Esta primera versión no incluye modelos `.glb`. El [estándar de México 3D](https://github.com/CoyStan/mexico-3d/blob/main/spec/LANDMARK_SPEC.md) pide la altura real de cada monumento (`height_m`) con una fuente publicada (`height_source`), y no encontramos mediciones abiertas para los lugares de Montemorelos. Un modelo con alturas inventadas no cumpliría el estándar.
 
-Por ahora el visor marca estos lugares como puntos, con la ubicación de Overture Places 2026-12-16.0 (confianza de 0.8 o más):
+La parroquia, la fuente de la plaza, el museo Valle del Pilón, el Ecoparque y el campus de la Universidad de Montemorelos se dibujan en el visor como modelos aproximados (`web/src/`), que no pretenden cumplir ese estándar. Por ahora el visor marca estos lugares como puntos, con la ubicación de Overture Places 2026-12-16.0 (confianza de 0.8 o más). Los dos museos van en el centro de su edificio en OpenStreetMap:
 
 | Lugar | Longitud | Latitud | Confianza |
 | --- | --- | --- | --- |
 | Plaza Zaragoza | -99.829408 | 25.188579 | 0.94 |
 | Presidencia Municipal de Montemorelos | -99.826926 | 25.189249 | 0.93 |
 | Parroquia San Mateo del Pilón | -99.824105 | 25.187936 | 0.97 |
-| Cristo Gigante (museo) | -99.838174 | 25.194679 | 0.84 |
-| Museo Valle del Pilón | -99.818256 | 25.193076 | 0.92 |
+| Cristo Gigante (museo) | -99.838083 | 25.194609 | 0.84 |
+| Museo Valle del Pilón | -99.818968 | 25.193533 | 0.92 |
 | Mirador Monumento a Morelos | -99.813359 | 25.188642 | 0.83 |
 | Ecoparque El Pilón | -99.822671 | 25.195196 | 0.85 |
 

@@ -1,6 +1,7 @@
 """Capa Ciudad viva: negocios y lugares de Overture Places con confianza >= 0.5, agrupados por su categoría.
-Uso: python3 make_ciudad_viva.py ov_place.geojson salida.json"""
+Uso: python3 make_ciudad_viva.py ov_place.geojson buildings.geojson salida.json"""
 import json, sys
+from etiquetas import Edificios, sin_ubicacion
 
 MIN_CONF = 0.5
 GRUPOS = [  # (clave, nombre, color, categorías de primer nivel de la taxonomía de Overture)
@@ -38,6 +39,7 @@ CAT = {
 }
 grupo_de = {top: i for i, g in enumerate(GRUPOS) for top in g[3]}
 lugares, vistos = [], set()
+edificios = Edificios(sys.argv[2])
 for f in json.load(open(sys.argv[1]))["features"]:
     p = f["properties"]
     nombre = ((p.get("names") or {}).get("primary") or "").strip()
@@ -45,14 +47,16 @@ for f in json.load(open(sys.argv[1]))["features"]:
     jer = (p.get("taxonomy") or {}).get("hierarchy") or []
     if not nombre or conf < MIN_CONF or not jer or jer[0] not in grupo_de: continue
     lng, lat = f["geometry"]["coordinates"][:2]
+    if sin_ubicacion(lng, lat): continue
     clave = (nombre.lower(), round(lng, 4), round(lat, 4))
     if clave in vistos: continue
     vistos.add(clave)
     g = grupo_de[jer[0]]
+    lng, lat = edificios.ubicar(nombre, lng, lat)
     cat = CAT.get(p.get("basic_category") or "", GRUPOS[g][1])
     dirs = [a.get("freeform") for a in (p.get("addresses") or []) if a.get("freeform")]
     lugares.append([nombre, g, cat, round(lng, 6), round(lat, 6), round(conf, 2), dirs[0] if dirs else ""])
 salida = {"fuente": "Overture Maps Places 2026-12-16.0, CDLA Permissive 2.0", "confianza_minima": MIN_CONF,
           "grupos": [{"clave": g[0], "nombre": g[1], "color": g[2]} for g in GRUPOS], "lugares": lugares}
-json.dump(salida, open(sys.argv[2], "w"), ensure_ascii=False, separators=(",", ":"))
+json.dump(salida, open(sys.argv[3], "w"), ensure_ascii=False, separators=(",", ":"))
 print(len(lugares), "lugares en Ciudad viva")

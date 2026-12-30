@@ -77,7 +77,7 @@ class Cinta {
 
 export async function crearCalles(lineas: Linea[], alturaEn: AlturaEn, habitado: Rejilla) {
   const via = new Cinta(), banqueta = new Cinta(), agua = new Cinta()
-  const anclas: Ancla[] = [], arbolitos: { x: number; z: number }[] = []
+  const anclas: Ancla[] = []
   for (const l of lineas) {
     const k = l.tipo, w = ANCHO[k] / 2
     if (k >= 8) { agua.tira(l.pts, w, 0.25, k, alturaEn, false); continue }
@@ -93,12 +93,6 @@ export async function crearCalles(lineas: Linea[], alturaEn: AlturaEn, habitado:
     for (let s = 1; s < l.pts.length; s++) {
       const [ax, az] = l.pts[s - 1], [x, z] = l.pts[s], seg = Math.hypot(x - ax, z - az) || 1, dx = (x - ax) / seg, dz = (z - az) / seg
       run += seg
-      if ((k === 2 || k === 3) && Math.hypot(x, z) < 2200 && Math.floor(run / 14) !== Math.floor((run - seg) / 14)) {
-        for (const lado of [-1, 1]) {
-          const r = Math.sin(x * 12.9898 + z * 78.233 + lado) * 43758.5453
-          if (r - Math.floor(r) < 0.42) arbolitos.push({ x: x + lado * dz * (w + 1.5), z: z - lado * dx * (w + 1.5) })
-        }
-      }
       if (k <= 4 && l.nombre && run - ultimo > 260 && run > 45) { anclas.push({ name: l.nombre, x, y: alturaEn(x, z) + 1.5, z, dx, dz }); ultimo = run }
     }
   }
@@ -111,7 +105,7 @@ export async function crearCalles(lineas: Linea[], alturaEn: AlturaEn, habitado:
       // raya pintada con borde suave a cualquier distancia
       float raya(float d, float medio, float an) { return (1.0 - smoothstep(medio - an * 0.5, medio + an * 0.5, abs(d))) * min(1.0, medio * 2.0 / max(an, 0.001)); }`,
     color: /* glsl */`{
-      float k = floor(vV.z), tapa = step(0.1, fract(vV.z)); vec2 wp = vMundo.xz;
+      float k = floor(vV.z + 0.1), tapa = step(0.2, fract(vV.z + 0.1)); /* el margen evita el moteado al interpolar un entero */ vec2 wp = vMundo.xz;
       float n = texture2D(uRuido, wp / 47.0).r, m = texture2D(uRuido, wp / 7.0).g, an = fwidth(vV.x), orilla = abs(vV.x) / vV.w;
       vec3 col;
       if (k < 4.5) {
@@ -146,7 +140,7 @@ export async function crearCalles(lineas: Linea[], alturaEn: AlturaEn, habitado:
     }`,
     // lámparas: charcos de luz cálida cada 32 m, más juntos en avenidas
     emisivo: /* glsl */`{
-      float k = floor(vV.z);
+      float k = floor(vV.z + 0.1);
       if (k < 4.5) {
         float paso = k < 2.5 ? 26.0 : 38.0, a = (fract(vV.y / paso) - 0.5) * paso, lado = mod(floor(vV.y / paso), 2.0) * 2.0 - 1.0;
         float d2 = a * a + pow(vV.x - lado * vV.w * 0.7, 2.0), lejos = smoothstep(500.0, 2600.0, vFogDepth);
@@ -160,7 +154,7 @@ export async function crearCalles(lineas: Linea[], alturaEn: AlturaEn, habitado:
     color: /* glsl */`{
       vec2 wp = vMundo.xz; float m = texture2D(uRuido, wp / 9.0).g, n = texture2D(uRuido, wp / 61.0).r;
       vec3 col = mix(vec3(0.44, 0.42, 0.38), vec3(0.60, 0.57, 0.51), n * 0.6 + m * 0.4);
-      float t = fract(vV.z) > 0.1 ? 0.0 : 1.0, an = fwidth(vV.y / 1.5);
+      float t = fract(vV.z + 0.1) > 0.2 ? 0.0 : 1.0, an = fwidth(vV.y / 1.5);
       col *= 1.0 - 0.22 * t * (1.0 - smoothstep(0.02, 0.02 + an, abs(fract(vV.y / 1.5) - 0.5))) * (1.0 - smoothstep(0.1, 0.5, an));
       float guarnicion = 1.0 - smoothstep(0.0, 0.2, abs(abs(vV.x) - (vV.w - ${BANQUETA.toFixed(1)})) - 0.12);
       col = mix(col, vec3(0.66, 0.64, 0.6), guarnicion * t);
@@ -185,5 +179,5 @@ export async function crearCalles(lineas: Linea[], alturaEn: AlturaEn, habitado:
   })
   const mVia = via.malla(matVia), mBanqueta = banqueta.malla(matBanqueta), mAgua = agua.malla(matAgua)
   mBanqueta.renderOrder = 1; mVia.renderOrder = 2; mAgua.renderOrder = 1
-  return { calles: [mBanqueta, mVia], agua: mAgua, anclas, arbolitos }
+  return { calles: [mBanqueta, mVia], agua: mAgua, anclas }
 }

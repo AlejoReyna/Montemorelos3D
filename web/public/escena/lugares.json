@@ -26,16 +26,16 @@
  {
   "nombre": "Museo Del Cristo Gigante",
   "corto": "Cristo Gigante",
-  "lng": -99.838174,
-  "lat": 25.194679,
+  "lng": -99.838083,
+  "lat": 25.194609,
   "confianza": 0.84,
   "fuente": "Overture Places (Overture, meta)"
  },
  {
   "nombre": "Museo Valle del Pilón",
   "corto": "Museo Valle del Pilón",
-  "lng": -99.818256,
-  "lat": 25.193076,
+  "lng": -99.818968,
+  "lat": 25.193533,
   "confianza": 0.92,
   "fuente": "Overture Places (Overture, meta)"
  },
