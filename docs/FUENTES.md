@@ -42,6 +42,7 @@ Créditos de las imágenes: contiene datos modificados de Copernicus Sentinel 20
 - **Detalles ilustrativos:** la posición de cada árbol, las ventanas, puertas, pretiles y tinacos, los colores de fachada y techo y los árboles de banqueta no vienen de datos. En la zona urbana, la imagen de 10 m se mezcla con una textura de tierra y pasto.
 - **Monumentos:** la fuente de la Plaza Zaragoza se modeló a partir de una fotografía y la parroquia es aproximada. Ninguna tiene medidas publicadas.
 - **Rectángulo:** fuera del rectángulo solo hay relieve y color de satélite, sin calles ni edificios; el municipio es mucho más grande que el área cubierta.
+- **Centrales de autobuses:** Senda (Querétaro y Calderón) y Transportes del Norte (Autobuses del Noreste, Querétaro 305) se modelaron sobre las huellas de Microsoft y Google Open Buildings. Alturas, columnas, tótem, fachadas y colores se estimaron con fotografías que no se incluyen aquí; no son mediciones. Los nombres van en letra sencilla, sin logotipos, y los autobuses y coches son genéricos. El estacionamiento detrás de Senda es una ubicación inferida.
 
 ## Problemas con las fuentes abiertas
 

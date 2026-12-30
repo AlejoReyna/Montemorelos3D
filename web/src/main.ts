@@ -5,6 +5,7 @@ import { crearCalles, leerLineas, rejillaCalles } from './calles'
 import { crearCielo } from './cielo'
 import { isPhone, json, lowPower, params, reducedMotion, uni, type Entorno, type Meta } from './comun'
 import { crearEdificios, dentroDeEdificio, leerEdificios } from './edificios'
+import { estaciones } from './estaciones'
 import { controlHora } from './hora'
 import { GRUPO, pictograma } from './iconos'
 import { Rejilla } from './instancias'
@@ -61,6 +62,7 @@ async function main() {
   // La parroquia aproximada toma el lugar de su huella; la fuente va al centro de la plaza
   const monumentos = new THREE.Group(), ocultos = new Set<number>()
   const mats = await materialesMonumento()
+  monumentos.add(estaciones(ed, heightAt, ocultos).grupo)
   const lugarEn = (nombre: string) => { const l = lugares.find(q => q.nombre === nombre); return l ? toXZ(l.lng, l.lat) : null }
   const plaza = lugarEn('Plaza Zaragoza')
   if (plaza) { const f = fuente(mats); f.position.set(plaza[0], heightAt(...plaza) + 0.25, plaza[1]); monumentos.add(f) }
@@ -211,7 +213,7 @@ async function main() {
     if (calle && (!hit || hit.distance > 120)) return caminarA(e)
     if (!hit || hit.faceIndex == null) return
     const dueno = hit.object.userData.dueno as Uint32Array | undefined
-    if (!dueno) return showInfo(hit.object.parent?.name || 'Monumento', ['Modelo aproximado hecho a mano, sin medidas publicadas.'], e.clientX, e.clientY)
+    if (!dueno) return showInfo(hit.object.parent?.name || 'Monumento', hit.object.parent?.userData.ficha ?? ['Modelo aproximado hecho a mano, sin medidas publicadas.'], e.clientX, e.clientY)
     const b = dueno[hit.faceIndex], h = ed.alto[b] / 10
     const linea = ed.est[b] === 0 ? `Altura publicada: ${h} m` : ed.est[b] === 1 ? `Altura estimada por pisos: ${h} m` : ed.est[b] === 3 ? `Altura de Google Open Buildings 2.5D: ${h} m` : 'Altura supuesta: 1 piso (3 m)'
     showInfo('Edificio', [linea, `Huella: ${FUENTES[ed.fuente[b]]}`], e.clientX, e.clientY)
@@ -279,6 +281,7 @@ async function main() {
   const indice: Hallazgo[] = lugares.map(l => { const [x, z] = toXZ(l.lng, l.lat); return { nombre: l.nombre, tipo: 'Lugar', x, z } })
   const vistos = new Set(indice.map(h => h.nombre))
   for (const l of cv.lugares) if (!vistos.has(l[0])) { const [x, z] = toXZ(l[3], l[4]); vistos.add(l[0]); indice.push({ nombre: l[0], tipo: l[2], x, z, negocio: l }) }
+  const noreste = indice.find(h => h.nombre === 'Autobuses del Noreste'); if (noreste) indice.push({ ...noreste, nombre: 'Transportes del Norte (Noreste)', x: -611, z: -28 })
   {
     const porNombre = new Map<string, { x: number; z: number }>() // el punto de cada calle más cercano a la plaza
     for (const a of red.anclas) { const p = porNombre.get(a.name); if (!p || Math.hypot(a.x, a.z) < Math.hypot(p.x, p.z)) porNombre.set(a.name, a) }
